@@ -3,20 +3,22 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
+  Clock,
   Download,
   FileText,
   History,
+  KeyRound,
   Loader2,
   PlusCircle,
   ShieldCheck,
-  Users,
 } from 'lucide-react';
 import { TermsConsentGate } from '../components/TermsConsentGate';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { ReportHistoryItem, ReportHistoryResponse } from '../types/dpr';
+import { getApiBase } from '../lib/utils';
+import { LoginRecordItem, ReportHistoryItem, ReportHistoryResponse } from '../types/dpr';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = getApiBase();
 
 function formatRs(value: string | number | null | undefined): string {
   const num = Number(value ?? 0);
@@ -40,19 +42,21 @@ function formatDateTime(iso: string): string {
 
 export const HistoryPage: React.FC = () => {
   const { t } = useLanguage();
-  const { token, hasAcceptedTerms, fetchReportHistory } = useAuth();
+  const { session, token, hasAcceptedTerms, fetchReportHistory, fetchLoginHistory } = useAuth();
 
   const [data, setData] = useState<ReportHistoryResponse | null>(null);
+  const [loginLogs, setLoginLogs] = useState<LoginRecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingAuditId, setDownloadingAuditId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState('');
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
-    const res = await fetchReportHistory();
+    const [res, logs] = await Promise.all([fetchReportHistory(), fetchLoginHistory()]);
     setData(res);
+    setLoginLogs(logs);
     setLoading(false);
-  }, [fetchReportHistory]);
+  }, [fetchReportHistory, fetchLoginHistory]);
 
   useEffect(() => {
     if (hasAcceptedTerms) {
@@ -377,79 +381,65 @@ export const HistoryPage: React.FC = () => {
             )}
           </section>
 
-          {/* Every User Generation Tracker */}
+          {/* Single-User Login & Session Logs */}
           <section className="rounded-[24px] border border-slate-200/80 bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#627e4a]" aria-hidden="true" />
+                <KeyRound className="h-4 w-4 text-[#627e4a]" aria-hidden="true" />
                 <h2 className="font-display text-lg font-bold text-[#141414]">
-                  {t.historyAllUsersTitle}
+                  {t.historyLoginLogsTitle}
                 </h2>
               </div>
-              <span className="font-mono-nums text-xs font-semibold text-slate-500">
-                {data?.totalTrackedUsers ?? 0} users · {data?.totalPlatformReports ?? 0} PDFs
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {session?.identifier && (
+                  <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                    {session.identifier}
+                  </span>
+                )}
+                {hasAcceptedTerms && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#627e4a]/12 px-2.5 py-0.5 text-xs font-semibold text-[#4d6839]">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.termsAcceptedBadge}
+                  </span>
+                )}
+                <span className="font-mono-nums text-xs font-semibold text-slate-500">
+                  {loginLogs.length} {loginLogs.length === 1 ? 'log' : 'logs'}
+                </span>
+              </div>
             </div>
 
-            {!data || data.allUsersTracker.length === 0 ? (
-              <p className="mt-4 text-sm text-slate-500">No user PDF records tracked yet.</p>
+            {loginLogs.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-500">{t.historyLoginLogsEmpty}</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                      <th className="py-2.5 pr-4">User</th>
-                      <th className="py-2.5 px-3">Method &amp; Terms</th>
-                      <th className="py-2.5 px-3 text-right">PDFs Generated</th>
-                      <th className="py-2.5 px-3 text-right">PDF Downloads</th>
-                      <th className="py-2.5 pl-3">Recent PDF Sequence</th>
+                      <th className="py-2.5 pr-4">Sign-In Time</th>
+                      <th className="py-2.5 px-3">Account</th>
+                      <th className="py-2.5 px-3">Method</th>
+                      <th className="py-2.5 pl-3">Device / Browser</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {data.allUsersTracker.map((userRow) => (
-                      <tr key={userRow.user_id} className="align-top hover:bg-[#fafafa]">
-                        <td className="py-3 pr-4">
-                          <p className="font-semibold text-[#141414]">{userRow.user_identifier}</p>
-                          <p className="text-[11px] text-slate-500">
-                            Latest: {formatDateTime(userRow.latest_generated_at)}
-                          </p>
+                    {loginLogs.map((log) => (
+                      <tr key={log.id} className="align-top hover:bg-[#fafafa]">
+                        <td className="py-3 pr-4 whitespace-nowrap text-slate-700">
+                          <span className="inline-flex items-center gap-1.5 font-mono-nums text-xs">
+                            <Clock className="h-3.5 w-3.5 text-[#627e4a]" aria-hidden="true" />
+                            {formatDateTime(log.logged_in_at)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-medium text-[#141414]">
+                          {log.identifier}
                         </td>
                         <td className="py-3 px-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                              {userRow.auth_method.replace('_', ' ')}
-                            </span>
-                            {userRow.terms_accepted && (
-                              <span className="inline-flex items-center gap-1 rounded bg-[#627e4a]/12 px-2 py-0.5 text-[11px] font-semibold text-[#4d6839]">
-                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                                {t.termsAcceptedBadge}
-                              </span>
-                            )}
-                          </div>
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-700">
+                            {log.auth_method.replace('_', ' ')}
+                          </span>
                         </td>
-                        <td className="font-mono-nums py-3 px-3 text-right font-bold text-[#141414]">
-                          {userRow.total_generated}
-                        </td>
-                        <td className="font-mono-nums py-3 px-3 text-right font-semibold text-[#4d6839]">
-                          {userRow.total_pdf_downloads}
-                        </td>
-                        <td className="py-3 pl-3">
-                          <div className="flex flex-wrap gap-1.5">
-                            {userRow.recent_reports.slice(0, 4).map((rep) => (
-                              <span
-                                key={rep.audit_id}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700"
-                              >
-                                <strong className="font-mono-nums text-[#4d6839]">
-                                  #{rep.sequence_number}
-                                </strong>
-                                <span className="truncate max-w-[140px]">{rep.business_type}</span>
-                                <span className="font-mono text-slate-400">
-                                  ({rep.audit_id.slice(-8)})
-                                </span>
-                              </span>
-                            ))}
-                          </div>
+                        <td className="py-3 pl-3 max-w-[280px] truncate text-xs text-slate-500" title={log.user_agent}>
+                          {log.user_agent || 'Browser session'}
                         </td>
                       </tr>
                     ))}

@@ -416,37 +416,11 @@ export interface ReportHistoryItem {
   created_at: string;
 }
 
-export interface UserGenerationSummary {
-  user_id: string;
-  user_identifier: string;
-  auth_method: 'guest' | 'google' | 'mobile_otp' | 'email';
-  role: 'guest' | 'csc_operator';
-  total_generated: number;
-  total_pdf_downloads: number;
-  first_generated_at: string;
-  latest_generated_at: string;
-  terms_accepted: boolean;
-  terms_accepted_at: string | null;
-  recent_reports: Array<{
-    sequence_number: number;
-    audit_id: string;
-    business_type: string;
-    district: string;
-    total_cost: string;
-    pdf_url: string;
-    pdf_download_count: number;
-    created_at: string;
-  }>;
-}
-
 export interface ReportHistoryResponse {
   myHistory: ReportHistoryItem[];
   myTotalGenerated: number;
   myTotalDownloads: number;
   previousReport: ReportHistoryItem | null;
   latestReport: ReportHistoryItem | null;
-  allUsersTracker: UserGenerationSummary[];
-  totalPlatformReports: number;
-  totalTrackedUsers: number;
 }
 

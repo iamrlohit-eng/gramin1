@@ -24,6 +24,7 @@ import {
   INDIAN_STATES,
   STATE_DISTRICT_PRESETS,
 } from '../data/govtYojanas';
+import { getApiBase } from '../lib/utils';
 import {
   AdvisorRequestPayload,
   AreaType,
@@ -34,7 +35,7 @@ import {
   LocalApplicantPii,
 } from '../types/dpr';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = getApiBase();
 
 const PROGRESS_STEPS: Record<LanguageCode, string[]> = {
   en: [

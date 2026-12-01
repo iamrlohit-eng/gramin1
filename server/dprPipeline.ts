@@ -971,6 +971,13 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
 }
 
 let geminiCooldownUntil = 0;
+let hydrogenModelCooldownUntil = 0;
+
+function getGeminiCandidateModels(): string[] {
+  return Date.now() >= hydrogenModelCooldownUntil
+    ? ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']
+    : ['gemini-3.1-flash-lite'];
+}
 
 async function tryLlmJson(
   systemPrompt: string,
@@ -1021,8 +1028,10 @@ async function tryLlmJson(
         },
       },
     });
-    for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
+    for (const modelName of getGeminiCandidateModels()) {
       try {
+        const thinkingLevel =
+          modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
         const response = await withTimeout(
           ai.models.generateContent({
             model: modelName,
@@ -1030,7 +1039,7 @@ async function tryLlmJson(
             config: {
               systemInstruction: systemPrompt,
               responseMimeType: 'application/json',
-              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+              thinkingConfig: { thinkingLevel },
             },
           }),
           4500
@@ -1052,9 +1061,13 @@ async function tryLlmJson(
           geminiCooldownUntil = Date.now() + 300_000;
           break;
         }
-        if (!/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
-          break;
+        if (/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
+          if (modelName === 'gemini-4-hydrogen') {
+            hydrogenModelCooldownUntil = Date.now() + 300_000;
+          }
+          continue;
         }
+        break;
       }
     }
   }
@@ -1104,15 +1117,17 @@ async function tryLlmText(systemPrompt: string, userPrompt: string): Promise<str
         },
       },
     });
-    for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
+    for (const modelName of getGeminiCandidateModels()) {
       try {
+        const thinkingLevel =
+          modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
         const response = await withTimeout(
           ai.models.generateContent({
             model: modelName,
             contents: userPrompt,
             config: {
               systemInstruction: systemPrompt,
-              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+              thinkingConfig: { thinkingLevel },
             },
           }),
           4500
@@ -1129,9 +1144,13 @@ async function tryLlmText(systemPrompt: string, userPrompt: string): Promise<str
           geminiCooldownUntil = Date.now() + 300_000;
           break;
         }
-        if (!/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
-          break;
+        if (/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
+          if (modelName === 'gemini-4-hydrogen') {
+            hydrogenModelCooldownUntil = Date.now() + 300_000;
+          }
+          continue;
         }
+        break;
       }
     }
   }

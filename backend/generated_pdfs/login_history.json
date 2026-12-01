@@ -1,0 +1,22 @@
+[
+  {
+    "id": "098a0772-e8f8-438b-af49-26b8a7b766bf",
+    "user_id": "guest_83fffc3e-bca7-404a-a0d5-ba3e2cde7530",
+    "auth_method": "guest",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "role": "guest",
+    "user_agent": "node",
+    "logged_in_at": "2026-12-01T22:21:17.784Z",
+    "persisted_to_supabase": true
+  },
+  {
+    "id": "ebd50a25-34d1-4f01-b788-9c9cdabb7002",
+    "user_id": "guest_28c50de0-5dd2-44c9-8858-1be26fd78a93",
+    "auth_method": "guest",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "role": "guest",
+    "user_agent": "node",
+    "logged_in_at": "2026-12-01T22:21:03.822Z",
+    "persisted_to_supabase": true
+  }
+]

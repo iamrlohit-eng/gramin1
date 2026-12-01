@@ -216,7 +216,8 @@ interface TranslationDictionary {
   historyAfterLabel: string;
   historyBeforeAfterTitle: string;
   historyTimelineTitle: string;
-  historyAllUsersTitle: string;
+  historyLoginLogsTitle: string;
+  historyLoginLogsEmpty: string;
   historyEmptyTitle: string;
   historyEmptyDesc: string;
   historyOpenReportBtn: string;
@@ -441,14 +442,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     termsGateAgreeBtn: 'I Agree — Unlock Report & PDF Access',
     termsAcceptedBadge: 'Terms & Privacy Agreed',
     historyTitle: 'Report & PDF Generation History',
-    historySubtitle: 'Track every bank-ready PDF you generated in sequence (before and after), plus activity across all users.',
+    historySubtitle: 'Track every bank-ready PDF you generated in sequence (before and after), along with your personal sign-in logs.',
     historyTotalLabel: 'Total Reports / PDFs Created',
     historyDownloadsLabel: 'PDF Downloads',
     historyBeforeLabel: 'Before (Previous PDF)',
     historyAfterLabel: 'After (Latest PDF)',
     historyBeforeAfterTitle: 'Before vs. After Progression',
     historyTimelineTitle: 'Your Generated PDFs (Chronological Record)',
-    historyAllUsersTitle: 'Every User Generation Tracker',
+    historyLoginLogsTitle: 'My Login & Session Logs',
+    historyLoginLogsEmpty: 'No sign-in logs recorded for your account yet.',
     historyEmptyTitle: 'No generated PDFs recorded yet',
     historyEmptyDesc: 'Create your first bank-ready loan report in the Loan Advisor to start tracking your before and after PDF history.',
     historyOpenReportBtn: 'Open Report',
@@ -673,14 +675,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     termsGateAgreeBtn: 'ನಾನು ಒಪ್ಪುತ್ತೇನೆ — ವರದಿ ಮತ್ತು PDF ಅನುಮತಿ ಪಡೆಯಿರಿ',
     termsAcceptedBadge: 'ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ ಒಪ್ಪಲಾಗಿದೆ',
     historyTitle: 'ವರದಿ ಮತ್ತು PDF ರಚನೆ ಇತಿಹಾಸ',
-    historySubtitle: 'ನೀವು ರಚಿಸಿದ ಪ್ರತಿ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ PDF (ಹಿಂದಿನದು ಮತ್ತು ನಂತರದ್ದು) ಹಾಗೂ ಎಲ್ಲಾ ಬಳಕೆದಾರರ ವರದಿ ಸಂಖ್ಯೆಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.',
+    historySubtitle: 'ನೀವು ರಚಿಸಿದ ಪ್ರತಿ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ PDF (ಹಿಂದಿನದು ಮತ್ತು ನಂತರದ್ದು) ಹಾಗೂ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಲಾಗಿನ್ ಲಾಗ್‌ಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.',
     historyTotalLabel: 'ಒಟ್ಟು ರಚಿಸಿದ ವರದಿಗಳು / PDF',
     historyDownloadsLabel: 'PDF ಡೌನ್‌ಲೋಡ್‌ಗಳು',
     historyBeforeLabel: 'ಮೊದಲು (ಹಿಂದಿನ PDF)',
     historyAfterLabel: 'ನಂತರ (ಇತ್ತೀಚಿನ PDF)',
     historyBeforeAfterTitle: 'ಮೊದಲು ಮತ್ತು ನಂತರದ ವರದಿ ಹೋಲಿಕೆ',
     historyTimelineTitle: 'ನಿಮ್ಮ ರಚಿಸಿದ PDF ಗಳ ಕ್ರಮಬದ್ಧ ದಾಖಲೆ',
-    historyAllUsersTitle: 'ಎಲ್ಲಾ ಬಳಕೆದಾರರ ವರದಿ ಟ್ರ್ಯಾಕರ್',
+    historyLoginLogsTitle: 'ನನ್ನ ಲಾಗಿನ್ ಮತ್ತು ಸೆಷನ್ ಲಾಗ್‌ಗಳು',
+    historyLoginLogsEmpty: 'ನಿಮ್ಮ ಖಾತೆಗೆ ಇನ್ನೂ ಯಾವುದೇ ಲಾಗಿನ್ ಲಾಗ್‌ಗಳು ದಾಖಲಾಗಿಲ್ಲ.',
     historyEmptyTitle: 'ಇನ್ನೂ ಯಾವುದೇ PDF ದಾಖಲಾಗಿಲ್ಲ',
     historyEmptyDesc: 'ನಿಮ್ಮ ಮೊದಲ ಮತ್ತು ನಂತರದ PDF ಇತಿಹಾಸವನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಸಾಲ ಸಲಹೆಗಾರರಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ವರದಿಯನ್ನು ರಚಿಸಿ.',
     historyOpenReportBtn: 'ವರದಿ ತೆರೆಯಿರಿ',
@@ -905,14 +908,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     termsGateAgreeBtn: 'मैं सहमत हूँ — रिपोर्ट और PDF अनुमति दें',
     termsAcceptedBadge: 'नियम व गोपनीयता स्वीकृत',
     historyTitle: 'रिपोर्ट और PDF निर्माण इतिहास',
-    historySubtitle: 'अपने द्वारा बनाई गई हर बैंक-तैयार PDF (पहले और बाद की) और सभी उपयोगकर्ताओं की रिपोर्ट संख्या को ट्रैक करें।',
+    historySubtitle: 'अपने द्वारा बनाई गई हर बैंक-तैयार PDF (पहले और बाद की) और अपने व्यक्तिगत लॉगिन लॉग को ट्रैक करें।',
     historyTotalLabel: 'कुल बनाई गई रिपोर्ट / PDF',
     historyDownloadsLabel: 'PDF डाउनलोड',
     historyBeforeLabel: 'पहले (पिछली PDF)',
     historyAfterLabel: 'बाद में (नवीनतम PDF)',
     historyBeforeAfterTitle: 'पहले बनाम बाद की रिपोर्ट प्रगति',
     historyTimelineTitle: 'आपकी बनाई गई PDF (क्रमवार रिकॉर्ड)',
-    historyAllUsersTitle: 'सभी उपयोगकर्ता रिपोर्ट ट्रैकर',
+    historyLoginLogsTitle: 'मेरे लॉगिन और सत्र लॉग',
+    historyLoginLogsEmpty: 'आपके खाते के लिए अभी तक कोई लॉगिन लॉग दर्ज नहीं है।',
     historyEmptyTitle: 'अभी तक कोई PDF रिकॉर्ड नहीं है',
     historyEmptyDesc: 'अपना पहले और बाद का PDF इतिहास ट्रैक करने के लिए ऋण सलाहकार में पहली रिपोर्ट बनाएं।',
     historyOpenReportBtn: 'रिपोर्ट खोलें',

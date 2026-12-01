@@ -291,7 +291,7 @@ async function runTests() {
   assert.equal(dl1Res.status, 200);
   assert.equal(dl1Res.headers.get('content-type'), 'application/pdf');
 
-  // Verify Before/After & Every User History endpoint
+  // Verify Before/After Single-User History endpoint (no cross-user tracker)
   const histRes = await fetch(`${BASE_URL}/api/v1/reports/history`, {
     headers: { Authorization: `Bearer ${consentedToken}` },
   });
@@ -301,7 +301,54 @@ async function runTests() {
   assert.equal(hist.myTotalDownloads, 1);
   assert.equal(hist.previousReport?.audit_id, gen1.audit_seal.audit_id);
   assert.equal(hist.latestReport?.audit_id, gen2.audit_seal.audit_id);
-  assert.ok(Array.isArray(hist.allUsersTracker) && hist.allUsersTracker.length >= 1);
+  assert.equal(hist.allUsersTracker, undefined, 'Cross-user tracker must be removed');
+  assert.equal(hist.totalPlatformReports, undefined);
+  assert.equal(hist.totalTrackedUsers, undefined);
+
+  // Verify single-user login logs belong solely to the signed-in user
+  const userALogsRes = await fetch(`${BASE_URL}/api/auth/login-history`, {
+    headers: { Authorization: `Bearer ${consentedToken}` },
+  });
+  assert.equal(userALogsRes.status, 200);
+  const userALogs = await userALogsRes.json();
+  assert.ok(Array.isArray(userALogs.records) && userALogs.records.length >= 1);
+  assert.ok(
+    userALogs.records.every((rec) => rec.user_id === acceptedData.session?.userId),
+    'Login logs must belong strictly to the signed-in user'
+  );
+
+  // Verify strict single-user isolation with a second independent guest user
+  const userBRes = await fetch(`${BASE_URL}/api/auth/guest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GraminArthaApp' },
+    body: JSON.stringify({ termsAccepted: true }),
+  });
+  assert.equal(userBRes.status, 200);
+  const userBData = await userBRes.json();
+  const userBHistRes = await fetch(`${BASE_URL}/api/v1/reports/history`, {
+    headers: { Authorization: `Bearer ${userBData.token}` },
+  });
+  assert.equal(userBHistRes.status, 200);
+  const userBHist = await userBHistRes.json();
+  assert.equal(userBHist.myTotalGenerated, 0, 'User B must not see User A reports');
+  assert.equal(userBHist.myHistory.length, 0);
+
+  const userBCrossOpen = await fetch(
+    `${BASE_URL}/api/v1/reports/${encodeURIComponent(gen1.audit_seal.audit_id)}`,
+    { headers: { Authorization: `Bearer ${userBData.token}` } }
+  );
+  assert.equal(userBCrossOpen.status, 404, 'User B must not open User A historical report');
+
+  const userBLogsRes = await fetch(`${BASE_URL}/api/auth/login-history`, {
+    headers: { Authorization: `Bearer ${userBData.token}` },
+  });
+  assert.equal(userBLogsRes.status, 200);
+  const userBLogs = await userBLogsRes.json();
+  assert.ok(
+    Array.isArray(userBLogs.records) &&
+      userBLogs.records.every((rec) => rec.user_id === userBData.session?.userId),
+    'User B login logs must not contain User A records'
+  );
 
   // Verify older ("Before") report can be reopened directly via GET /api/v1/reports/:auditId
   const reopenRes = await fetch(
@@ -311,7 +358,7 @@ async function runTests() {
   assert.equal(reopenRes.status, 200);
   const reopenData = await reopenRes.json();
   assert.equal(reopenData.report?.audit_seal?.audit_id, gen1.audit_seal.audit_id);
-  console.log('✓ Terms/Privacy consent gate & Before/After PDF history tracking passed');
+  console.log('✓ Terms/Privacy consent gate, single-user isolation & Before/After PDF history tracking passed');
 
   // 9. Gramin AI Chat Validation & Contact Support Email Check
   assert.equal(contactJson.supportEmail, 'aparajithag123@gmail.com');

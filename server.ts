@@ -282,7 +282,7 @@ interface DirectGoogleTicketPayload {
   expiresAt: number;
 }
 
-// In-memory fallback mirror when login_records table is unavailable
+// Persistent fallback mirror when login_records table is unavailable
 const memoryLoginRecords: LoginRecord[] = [];
 // Short-lived one-time tickets for completing direct Google OAuth inside iframe cookie partition
 const pendingGoogleTickets = new Map<string, DirectGoogleTicketPayload>();
@@ -359,6 +359,8 @@ const USER_CONSENTS_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'user_consents.jso
 const TMP_USER_CONSENTS_JSON_PATH = path.join(TMP_PDFS_DIR, 'user_consents.json');
 const REPORT_HISTORY_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'report_history.json');
 const TMP_REPORT_HISTORY_JSON_PATH = path.join(TMP_PDFS_DIR, 'report_history.json');
+const LOGIN_HISTORY_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'login_history.json');
+const TMP_LOGIN_HISTORY_JSON_PATH = path.join(TMP_PDFS_DIR, 'login_history.json');
 const VERIFIED_REPORTS_STORE = new Map<string, AuditSealRecord>();
 const USER_CONSENTS_STORE = new Map<string, UserConsentRecord>();
 const REPORT_HISTORY_LIST: ReportHistoryRecord[] = [];
@@ -440,8 +442,49 @@ function saveReportHistoryToDisk(): void {
   writeJsonWithFallback(REPORT_HISTORY_JSON_PATH, TMP_REPORT_HISTORY_JSON_PATH, compactList);
 }
 
+function loadLoginHistoryFromDisk(): void {
+  const seenIds = new Set<string>();
+  for (const target of [LOGIN_HISTORY_JSON_PATH, TMP_LOGIN_HISTORY_JSON_PATH]) {
+    if (!fs.existsSync(target)) continue;
+    try {
+      const raw = fs.readFileSync(target, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) continue;
+      for (const item of parsed) {
+        if (
+          item &&
+          typeof item === 'object' &&
+          typeof item.id === 'string' &&
+          typeof item.user_id === 'string' &&
+          !seenIds.has(item.id)
+        ) {
+          seenIds.add(item.id);
+          memoryLoginRecords.push(item as LoginRecord);
+        }
+      }
+    } catch (err) {
+      console.warn('[LoginHistory load warning]:', err instanceof Error ? err.message : err);
+    }
+  }
+  memoryLoginRecords.sort(
+    (a, b) => Date.parse(b.logged_in_at || '') - Date.parse(a.logged_in_at || '')
+  );
+  if (memoryLoginRecords.length > 500) {
+    memoryLoginRecords.length = 500;
+  }
+}
+
+function saveLoginHistoryToDisk(): void {
+  writeJsonWithFallback(
+    LOGIN_HISTORY_JSON_PATH,
+    TMP_LOGIN_HISTORY_JSON_PATH,
+    memoryLoginRecords.slice(0, 500)
+  );
+}
+
 loadUserConsentsFromDisk();
 loadReportHistoryFromDisk();
+loadLoginHistoryFromDisk();
 
 function hasAcceptedTerms(session: ServerSessionPayload | null): boolean {
   if (!session) return false;
@@ -461,27 +504,6 @@ function recordUserConsent(session: ServerSessionPayload, acceptedAt?: string): 
   USER_CONSENTS_STORE.set(session.userId, rec);
   saveUserConsentsToDisk();
   return rec;
-}
-
-function maskIdentifier(
-  identifier: string,
-  authMethod: 'guest' | 'google' | 'email',
-  userId: string,
-  revealFull: boolean
-): string {
-  if (revealFull) {
-    return authMethod === 'guest' ? `Guest (${userId.slice(-6)})` : identifier;
-  }
-  if (authMethod === 'guest') {
-    return `Rural Entrepreneur (Guest #${userId.slice(-4)})`;
-  }
-  const atIdx = identifier.indexOf('@');
-  if (atIdx > 1) {
-    const local = identifier.slice(0, atIdx);
-    const domain = identifier.slice(atIdx);
-    return `${local.slice(0, 2)}***${domain}`;
-  }
-  return `${identifier.slice(0, 2)}***`;
 }
 
 async function recordGeneratedReport(
@@ -1052,9 +1074,10 @@ async function trackLoginRecord(
   };
 
   memoryLoginRecords.unshift(record);
-  if (memoryLoginRecords.length > 100) {
-    memoryLoginRecords.length = 100;
+  if (memoryLoginRecords.length > 500) {
+    memoryLoginRecords.length = 500;
   }
+  saveLoginHistoryToDisk();
 
   return record;
 }
@@ -1353,15 +1376,13 @@ async function startServer() {
     }
 
     const markPdfDownloaded = () => {
+      if (!session) return;
       const match = rawName.match(/^DPR_(GA-[A-Za-z0-9-]+)\.pdf$/i);
       if (!match) return;
       const auditId = match[1].toUpperCase();
-      const target =
-        (session
-          ? REPORT_HISTORY_LIST.find(
-              (r) => r.audit_id === auditId && r.user_id === session.userId
-            )
-          : undefined) || REPORT_HISTORY_LIST.find((r) => r.audit_id === auditId);
+      const target = REPORT_HISTORY_LIST.find(
+        (r) => r.audit_id === auditId && r.user_id === session.userId
+      );
       if (target) {
         target.pdf_download_count += 1;
         saveReportHistoryToDisk();
@@ -2143,7 +2164,7 @@ async function startServer() {
           .order('logged_in_at', { ascending: false })
           .limit(10);
 
-        if (!error && Array.isArray(data)) {
+        if (!error && Array.isArray(data) && data.length > 0) {
           res.json({ records: data, source: 'supabase' });
           return;
         }
@@ -2157,8 +2178,8 @@ async function startServer() {
 
     const filtered = memoryLoginRecords
       .filter((r) => r.user_id === session.userId)
-      .slice(0, 10);
-    res.json({ records: filtered, source: 'memory' });
+      .slice(0, 20);
+    res.json({ records: filtered, source: 'local' });
   });
 
   app.post('/api/auth/logout', verifyMutationOrigin, (req, res) => {
@@ -2166,7 +2187,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Protected: User & Platform-wide Report/PDF Generation History (tracks Before -> After & counts)
+  // Protected: Single-User Report/PDF Generation History (tracks Before -> After & counts for signed-in user only)
   app.get('/api/v1/reports/history', (req, res) => {
     const token = extractToken(req);
     const session = token ? verifySessionToken(token) : null;
@@ -2186,84 +2207,16 @@ async function startServer() {
     const previousReport = myHistory.length > 1 ? myHistory[1] : null;
     const myTotalDownloads = userChronological.reduce((sum, r) => sum + r.pdf_download_count, 0);
 
-    // Aggregate per-user tracker across every tracked user
-    const userMap = new Map<
-      string,
-      {
-        user_id: string;
-        user_identifier: string;
-        auth_method: 'guest' | 'google' | 'email';
-        role: 'guest' | 'csc_operator';
-        records: ReportHistoryRecord[];
-      }
-    >();
-
-    for (const rec of REPORT_HISTORY_LIST) {
-      const existing = userMap.get(rec.user_id);
-      if (existing) {
-        existing.records.push(rec);
-      } else {
-        userMap.set(rec.user_id, {
-          user_id: rec.user_id,
-          user_identifier: rec.user_identifier,
-          auth_method: rec.auth_method,
-          role: rec.role,
-          records: [rec],
-        });
-      }
-    }
-
-    const isCscOperator = session.role === 'csc_operator';
-    const allUsersTracker = Array.from(userMap.values())
-      .map((entry) => {
-        const isOwn = entry.user_id === session.userId;
-        const consent = USER_CONSENTS_STORE.get(entry.user_id);
-        const totalDownloads = entry.records.reduce((s, r) => s + r.pdf_download_count, 0);
-        const sortedAsc = [...entry.records].sort((a, b) => a.sequence_number - b.sequence_number);
-        const recentDesc = [...sortedAsc].reverse().slice(0, 6);
-        return {
-          user_id: isOwn || isCscOperator ? entry.user_id : `user_${entry.user_id.slice(-6)}`,
-          user_identifier: maskIdentifier(
-            entry.user_identifier,
-            entry.auth_method,
-            entry.user_id,
-            isOwn || isCscOperator
-          ),
-          auth_method: entry.auth_method,
-          role: entry.role,
-          total_generated: sortedAsc.length,
-          total_pdf_downloads: totalDownloads,
-          first_generated_at: sortedAsc[0]?.created_at || '',
-          latest_generated_at: sortedAsc[sortedAsc.length - 1]?.created_at || '',
-          terms_accepted: Boolean(consent?.accepted),
-          terms_accepted_at: consent?.accepted_at || null,
-          recent_reports: recentDesc.map((r) => ({
-            sequence_number: r.sequence_number,
-            audit_id: r.audit_id,
-            business_type: r.business_type,
-            district: r.district,
-            total_cost: r.total_cost,
-            pdf_url: r.pdf_url,
-            pdf_download_count: r.pdf_download_count,
-            created_at: r.created_at,
-          })),
-        };
-      })
-      .sort((a, b) => Date.parse(b.latest_generated_at) - Date.parse(a.latest_generated_at));
-
     res.json({
       myHistory,
       myTotalGenerated: userChronological.length,
       myTotalDownloads,
       previousReport,
       latestReport,
-      allUsersTracker,
-      totalPlatformReports: REPORT_HISTORY_LIST.length,
-      totalTrackedUsers: userMap.size,
     });
   });
 
-  // Protected: Fetch a specific historical report payload so users can open previous ("before") reports
+  // Protected: Fetch a specific historical report payload so the signed-in user can open previous ("before") reports
   app.get('/api/v1/reports/:auditId', (req, res) => {
     const token = extractToken(req);
     const session = token ? verifySessionToken(token) : null;
@@ -2279,13 +2232,9 @@ async function startServer() {
     }
 
     const auditId = String(req.params.auditId || '').trim().toUpperCase();
-    const record =
-      REPORT_HISTORY_LIST.find(
-        (r) => r.audit_id === auditId && r.user_id === session.userId
-      ) ||
-      (session.role === 'csc_operator'
-        ? REPORT_HISTORY_LIST.find((r) => r.audit_id === auditId)
-        : undefined);
+    const record = REPORT_HISTORY_LIST.find(
+      (r) => r.audit_id === auditId && r.user_id === session.userId
+    );
 
     if (!record || !record.full_report) {
       res.status(404).json({ error: 'Report not found in your history.' });
@@ -2296,7 +2245,7 @@ async function startServer() {
     res.json({ record: meta, report: fullReport });
   });
 
-  // Protected: Increment PDF download counter explicitly (e.g. client-side sample PDF export)
+  // Protected: Increment PDF download counter explicitly for the signed-in user's own report
   app.post('/api/v1/reports/:auditId/downloaded', verifyMutationOrigin, (req, res) => {
     const token = extractToken(req);
     const session = token ? verifySessionToken(token) : null;
@@ -2311,7 +2260,7 @@ async function startServer() {
 
     const auditId = String(req.params.auditId || '').trim().toUpperCase();
     const record = REPORT_HISTORY_LIST.find(
-      (r) => r.audit_id === auditId && (r.user_id === session.userId || session.role === 'csc_operator')
+      (r) => r.audit_id === auditId && r.user_id === session.userId
     );
     if (record) {
       record.pdf_download_count += 1;
@@ -2772,7 +2721,9 @@ async function startServer() {
     }
   });
 
-  // Gramin AI Chatbot Endpoint (server-side Gemini 4 Hydrogen assistant)
+  // Gramin AI Chatbot Endpoint (server-side Gemini assistant)
+  let chatHydrogenCooldownUntil = 0;
+
   app.post('/api/v1/chat', chatRateLimit, verifyMutationOrigin, async (req, res) => {
     const body = req.body ?? {};
     const message = typeof body.message === 'string' ? body.message.trim() : '';
@@ -2822,12 +2773,14 @@ async function startServer() {
       .join('\n');
 
     const callChatModel = async (modelName: string) => {
+      const thinkingLevel =
+        modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
       const chatPromise = genAI.models.generateContent({
         model: modelName,
         contents: [...validatedHistory, { role: 'user', parts: [{ text: message }] }],
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel },
         },
       });
       chatPromise.catch(() => undefined);
@@ -2836,7 +2789,7 @@ async function startServer() {
         return await Promise.race([
           chatPromise,
           new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('UPSTREAM_TIMEOUT')), 18000);
+            timer = setTimeout(() => reject(new Error('UPSTREAM_TIMEOUT')), 9000);
           }),
         ]);
       } finally {
@@ -2845,13 +2798,18 @@ async function startServer() {
     };
 
     try {
-      let activeModel = 'gemini-4-hydrogen';
+      let activeModel =
+        Date.now() >= chatHydrogenCooldownUntil ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite';
       let response;
       try {
         response = await callChatModel(activeModel);
       } catch (primaryErr) {
         const primaryDetail = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-        if (/404|NOT_FOUND|503|UNAVAILABLE|500/i.test(primaryDetail)) {
+        if (
+          activeModel === 'gemini-4-hydrogen' &&
+          /404|NOT_FOUND|503|UNAVAILABLE|500|UPSTREAM_TIMEOUT/i.test(primaryDetail)
+        ) {
+          chatHydrogenCooldownUntil = Date.now() + 300_000;
           activeModel = 'gemini-3.1-flash-lite';
           response = await callChatModel(activeModel);
         } else {

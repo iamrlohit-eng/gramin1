@@ -35,6 +35,7 @@ import { TermsConsentGate } from '../components/TermsConsentGate';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { SAMPLE_DEMO_REPORT } from '../data/mockDpr';
+import { getApiBase } from '../lib/utils';
 import {
   CostBreakdownItem,
   DPRGenerateResponse,
@@ -45,7 +46,7 @@ import {
 import { calculateReportDscr, requestReportAuditSeal } from '../utils/auditSealClient';
 import { downloadBankDprPdf } from '../utils/dprPdfExport';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = getApiBase();
 
 function parseDec(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === '') return 0;
