@@ -1,0 +1,8 @@
+{
+  "name": "GraminArtha AI",
+  "description": "Hyper-local business advisory and bank-ready Detailed Project Report (DPR) generator for rural Indian micro-entrepreneurs in English, Kannada, and Hindi.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": []
+}

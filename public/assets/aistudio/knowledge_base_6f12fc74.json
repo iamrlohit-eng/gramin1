@@ -1,0 +1,82 @@
+[
+  {
+    "id": "kb_scheme_pmegp",
+    "category": "government_scheme",
+    "district": "All Karnataka / Davangere",
+    "business_type": "Manufacturing & Service MSMEs",
+    "title": "PMEGP (Prime Minister's Employment Generation Programme) Guidelines",
+    "content": "Administered by KVIC/KVIB/DIC. Eligible for new micro-enterprises only (existing units ineligible). Maximum project cost: Rs. 50,00,000 for Manufacturing and Rs. 20,00,000 for Business/Service sector. Margin Money Subsidy: Rural Special Category (Women, SC, ST, OBC, Minorities, Ex-Servicemen, PH, NER/Hill) gets 35% subsidy with 5% promoter margin; Rural General gets 25% subsidy with 10% promoter margin; Urban Special Category gets 25% subsidy with 5% promoter margin; Urban General gets 15% subsidy with 10% promoter margin. Interest rate typically 10.5% to 11.5% p.a. with 5 to 7 years tenure and 6 months moratorium."
+  },
+  {
+    "id": "kb_scheme_pmmy",
+    "category": "government_scheme",
+    "district": "All Karnataka / Davangere",
+    "business_type": "Existing & New Micro Enterprises",
+    "title": "Pradhan Mantri Mudra Yojana (PMMY) Tiers & Norms",
+    "content": "Collateral-free credit for income-generating non-farm micro and small enterprises (both new and existing expansion units) via JanSamarth / Scheduled Commercial Banks / RRBs. Tiers: Shishu (up to Rs. 50,000), Kishore (above Rs. 50,000 up to Rs. 5,00,000), Tarun (above Rs. 5,00,000 up to Rs. 10,00,000), Tarun Plus (above Rs. 10,00,000 up to Rs. 20,00,000 for entrepreneurs who have previously availed and repaid Tarun loans). No direct capital subsidy (0%); interest rates typically 9.5% to 12.0% p.a., tenure 36 to 60 months."
+  },
+  {
+    "id": "kb_scheme_udyogini",
+    "category": "government_scheme",
+    "district": "Karnataka / Davangere",
+    "business_type": "Women-Owned Micro Enterprises",
+    "title": "Karnataka Udyogini Scheme (KSWDC)",
+    "content": "Implemented by Karnataka State Women's Development Corporation (KSWDC) for women entrepreneurs aged 18-55. Maximum project cost limit Rs. 3,00,000. Subsidy: 50% for SC/ST women (family income limit Rs. 2,00,000) and 30% for General/OBC women (family income limit Rs. 1,50,000). Applicable to retail, tailoring, dairy, food processing, beauty parlour, and small trading/service units across Davangere taluks."
+  },
+  {
+    "id": "kb_davangere_dairy",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Dairy Farming & Milk Collection Unit",
+    "title": "Davangere District Dairy & Milk Chilling Benchmark (Harihar, Honnali, Channagiri)",
+    "content": "Davangere district has strong cooperative milk procurement via Shimul/KMF routes across Harihar, Honnali, Channagiri, Nyamati, and Jagalur taluks. A 4-to-6 crossbred cow/buffalo mini-dairy or milk chilling unit typically costs Rs. 3,00,000 to Rs. 8,00,000 (animal shed, milking machine/chiller, chaff cutter, initial working capital for fodder). Typical yield: 12-16 litres/animal/day at KMF procurement price Rs. 34-38/litre plus Rs. 5/litre Karnataka Ksheera Bhagya state incentive. Gross monthly revenue at full capacity: Rs. 65,000 to Rs. 1,35,000; variable feed & veterinary cost 48-55% of revenue; fixed labour/power/rent Rs. 6,000 to Rs. 12,000/month."
+  },
+  {
+    "id": "kb_davangere_mandakki",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Puffed Rice (Mandakki) & Paddy Processing Unit",
+    "title": "Davangere Mandakki Bhatti & Grain Roasting Unit Benchmark",
+    "content": "Davangere is a major regional hub for puffed rice (Mandakki / Kadle Puri) supplied across Central Karnataka. A semi-automatic paddy roaster, grader, and packaging unit costs Rs. 5,00,000 to Rs. 12,00,000 (roaster drum, blower, sieving unit, weighing/sealing machines, working capital for paddy stock). Full-capacity monthly revenue ranges from Rs. 1,50,000 to Rs. 3,20,000. Variable raw paddy, husk/fuel, and packaging costs are 62-68% of revenue; fixed shed rent, 3-phase power, and helper wages are Rs. 15,000 to Rs. 28,000/month."
+  },
+  {
+    "id": "kb_davangere_flour_spice",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Flour Mill, Dal Mill & Masala Grinding Unit",
+    "title": "Davangere Rural & Semi-Urban Flour & Spice Milling Benchmark",
+    "content": "High steady household and B2B demand across Davangere, Jagalur, and Harapanahalli taluks for ragi, jowar, maize flour, and chilli/turmeric powder (Byadgi chilli belt proximity). A 10-HP pulverizer, destoner, roaster, and pouch-sealing setup requires Rs. 2,50,000 to Rs. 7,50,000 including raw grain working capital. Monthly revenue at full capacity: Rs. 80,000 to Rs. 1,90,000. Variable raw material and packaging cost: 55-62% of revenue; fixed rent and electricity: Rs. 8,000 to Rs. 16,000/month."
+  },
+  {
+    "id": "kb_davangere_tailoring",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Garment Stitching, Tailoring & Boutique Unit",
+    "title": "Davangere Textile & Women Tailoring Cluster Benchmark",
+    "content": "Davangere has an established textile trading ecosystem supporting school uniforms, blouses, and job-work stitching. A 4-to-8 motorized lockstitch & overlock sewing unit with steam press costs Rs. 1,50,000 to Rs. 4,50,000. Monthly revenue at full capacity: Rs. 45,000 to Rs. 1,15,000. Variable fabric, thread, and trims cost: 35-42% of revenue; fixed shop rent, power, and assistant wages: Rs. 8,000 to Rs. 18,000/month."
+  },
+  {
+    "id": "kb_davangere_bakery",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Bakery, Snacks & Benne Dose / Millet Food Processing",
+    "title": "Davangere Food Processing, Bakery & Millet Snacks Benchmark",
+    "content": "Strong urban and highway retail demand along NH-48 (Davangere-Harihar corridor) for bakery items, ragi biscuits, and packaged snacks. Rotary/deck oven, planetary mixer, slicer, and display counter setup costs Rs. 3,50,000 to Rs. 10,00,000. Full monthly revenue: Rs. 1,10,000 to Rs. 2,60,000. Variable ingredients & packaging: 50-56% of revenue; fixed rent, LPG/power, and helper wages: Rs. 14,000 to Rs. 26,000/month."
+  },
+  {
+    "id": "kb_davangere_agro_service",
+    "category": "local_benchmark",
+    "district": "Davangere",
+    "business_type": "Agri-Input, Cattle Feed & Farm Machinery Service Centre",
+    "title": "Davangere Maize, Arecanut & Cattle Feed Micro-Unit Benchmark",
+    "content": "Channagiri and Honnali have dense arecanut and maize acreage driving year-round demand for cattle feed pellets, organic manure/vermicompost, and custom hiring equipment. A mini cattle-feed pelletizer and grinder unit costs Rs. 4,50,000 to Rs. 12,00,000. Full monthly revenue: Rs. 1,25,000 to Rs. 2,80,000; variable maize/bran/oilcake cost: 60-66% of revenue; fixed rent, power, and labour: Rs. 14,000 to Rs. 24,000/month."
+  },
+  {
+    "id": "kb_banking_dscr_norms",
+    "category": "banking_norms",
+    "district": "All India / Karnataka Lead Bank",
+    "business_type": "MSME Bankability & DSCR Norms",
+    "title": "Lead Bank / JanSamarth MSME Appraisal Standards",
+    "content": "Public Sector Banks and Karnataka Gramin Bank (Lead Bank: Canara Bank in Davangere) require Minimum Average DSCR >= 1.25 (benchmark 1.50+), Break-Even Capacity below 65%, positive cumulative cash balance across Year 1 ramp-up (typically ramping 55% in Month 1 to 100% by Month 6-8), standard straight-line depreciation by asset useful life (5-10 years for machinery), and 15-25% presumptive/MSME tax rate depending on net profit slab."
+  }
+]
