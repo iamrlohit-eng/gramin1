@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AuthSession, LoginRecordItem } from '../types/dpr';
+import { AuthSession, LoginRecordItem, ReportHistoryResponse } from '../types/dpr';
 
 interface AuthConfig {
   supabaseConfigured: boolean;
@@ -18,15 +18,19 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isAuthLoading: boolean;
   supabaseConfigured: boolean;
-  signInAsGuest: () => Promise<void>;
-  signInWithGoogle: () => Promise<{ error?: string; cancelled?: boolean }>;
+  hasAcceptedTerms: boolean;
+  signInAsGuest: (termsAccepted?: boolean) => Promise<void>;
+  signInWithGoogle: (termsAccepted?: boolean) => Promise<{ error?: string; cancelled?: boolean }>;
   signInWithEmail: (
     email: string,
     password: string,
-    mode: 'signin' | 'signup'
+    mode: 'signin' | 'signup',
+    termsAccepted?: boolean
   ) => Promise<{ error?: string; info?: string }>;
+  acceptTerms: () => Promise<{ ok: boolean; error?: string }>;
   signOut: () => Promise<void>;
   fetchLoginHistory: () => Promise<LoginRecordItem[]>;
+  fetchReportHistory: () => Promise<ReportHistoryResponse | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -73,12 +77,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const exchangeSupabaseToken = useCallback(
-    async (accessToken: string): Promise<{ ok: boolean; error?: string }> => {
+    async (
+      accessToken: string,
+      termsAccepted = false
+    ): Promise<{ ok: boolean; error?: string }> => {
       const res = await fetch('/api/auth/supabase-session', {
         method: 'POST',
         headers: MUTATION_HEADERS,
         credentials: 'include',
-        body: JSON.stringify({ access_token: accessToken }),
+        body: JSON.stringify({ access_token: accessToken, termsAccepted }),
       });
       const data = (await res.json()) as {
         session?: AuthSession;
@@ -95,12 +102,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const redeemGoogleTicket = useCallback(
-    async (ticket: string): Promise<{ ok: boolean; error?: string }> => {
+    async (ticket: string, termsAccepted = false): Promise<{ ok: boolean; error?: string }> => {
       const res = await fetch('/api/auth/google/complete', {
         method: 'POST',
         headers: MUTATION_HEADERS,
         credentials: 'include',
-        body: JSON.stringify({ ticket }),
+        body: JSON.stringify({ ticket, termsAccepted }),
       });
       const data = (await res.json()) as {
         session?: AuthSession;
@@ -179,11 +186,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [applyServerSession]);
 
-  const signInAsGuest = async () => {
+  const signInAsGuest = async (termsAccepted = false) => {
     const res = await fetch('/api/auth/guest', {
       method: 'POST',
       headers: MUTATION_HEADERS,
       credentials: 'include',
+      body: JSON.stringify({ termsAccepted }),
     });
     if (!res.ok) {
       throw new Error('Unable to start guest session');
@@ -192,7 +200,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     applyServerSession(data.session, data.token);
   };
 
-  const signInWithGoogle = async (): Promise<{ error?: string; cancelled?: boolean }> => {
+  const signInWithGoogle = async (
+    termsAccepted = false
+  ): Promise<{ error?: string; cancelled?: boolean }> => {
     const callbackUrl = `${window.location.origin}/auth/callback`;
     let authUrl = prefetchedGoogleUrlRef.current || '';
 
@@ -267,7 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           settled = true;
           cleanup();
           if (payload.ticket) {
-            const completed = await redeemGoogleTicket(payload.ticket);
+            const completed = await redeemGoogleTicket(payload.ticket, termsAccepted);
             if (!completed.ok) {
               warmNextGoogleUrl();
               resolve({ error: completed.error });
@@ -277,7 +287,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
           }
           if (payload.access_token) {
-            const exchanged = await exchangeSupabaseToken(payload.access_token);
+            const exchanged = await exchangeSupabaseToken(payload.access_token, termsAccepted);
             if (!exchanged.ok) {
               warmNextGoogleUrl();
               resolve({ error: exchanged.error });
@@ -307,13 +317,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithEmail = async (
     email: string,
     password: string,
-    mode: 'signin' | 'signup'
+    mode: 'signin' | 'signup',
+    termsAccepted = false
   ): Promise<{ error?: string; info?: string }> => {
     const res = await fetch('/api/auth/email', {
       method: 'POST',
       headers: MUTATION_HEADERS,
       credentials: 'include',
-      body: JSON.stringify({ email, password, mode }),
+      body: JSON.stringify({ email, password, mode, termsAccepted }),
     });
     const data = (await res.json()) as {
       session?: AuthSession;
@@ -334,6 +345,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     applyServerSession(data.session, data.token);
     return {};
+  };
+
+  const acceptTerms = async (): Promise<{ ok: boolean; error?: string }> => {
+    const headers: Record<string, string> = { ...MUTATION_HEADERS };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    try {
+      const res = await fetch('/api/auth/accept-terms', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ accepted: true }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        session?: AuthSession;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.session || !data.token) {
+        return { ok: false, error: data.error || 'Unable to record consent.' };
+      }
+      applyServerSession(data.session, data.token);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error while saving consent.' };
+    }
   };
 
   const signOut = async () => {
@@ -366,6 +405,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data.records || [];
   };
 
+  const fetchReportHistory = useCallback(async (): Promise<ReportHistoryResponse | null> => {
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    try {
+      const res = await fetch('/api/v1/reports/history', {
+        headers,
+        credentials: 'include',
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as ReportHistoryResponse;
+    } catch {
+      return null;
+    }
+  }, [token]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -374,11 +430,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(session),
         isAuthLoading,
         supabaseConfigured,
+        hasAcceptedTerms: Boolean(session?.termsAccepted),
         signInAsGuest,
         signInWithGoogle,
         signInWithEmail,
+        acceptTerms,
         signOut,
         fetchLoginHistory,
+        fetchReportHistory,
       }}
     >
       {children}

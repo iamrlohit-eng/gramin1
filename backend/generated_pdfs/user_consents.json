@@ -1,0 +1,10 @@
+{
+  "guest_739d84e5-653d-40f3-80be-f2eef78d6704": {
+    "user_id": "guest_739d84e5-653d-40f3-80be-f2eef78d6704",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T20:47:04.884Z"
+  }
+}

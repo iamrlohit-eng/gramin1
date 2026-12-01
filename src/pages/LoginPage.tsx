@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useMotionTemplate, useMotionValue, useSpring } from 'motion/react';
 import {
   CheckCircle2,
@@ -37,6 +37,7 @@ export const LoginPage: React.FC = () => {
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin');
+  const [termsAgreed, setTermsAgreed] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
@@ -72,9 +73,13 @@ export const LoginPage: React.FC = () => {
   const handleGuestAccess = async () => {
     setErrorMsg('');
     setInfoMsg('');
+    if (!termsAgreed) {
+      setErrorMsg(t.termsRequiredError);
+      return;
+    }
     setIsBusy(true);
     try {
-      await signInAsGuest();
+      await signInAsGuest(true);
       navigate(redirectTarget, { replace: true });
     } catch {
       setErrorMsg('Unable to start guest session right now.');
@@ -86,8 +91,12 @@ export const LoginPage: React.FC = () => {
   const handleGoogleSignIn = async () => {
     setErrorMsg('');
     setInfoMsg('');
+    if (!termsAgreed) {
+      setErrorMsg(t.termsRequiredError);
+      return;
+    }
     setIsBusy(true);
-    const res = await signInWithGoogle();
+    const res = await signInWithGoogle(true);
     setIsBusy(false);
     if (res.error) {
       setErrorMsg(res.error);
@@ -102,8 +111,12 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
     setInfoMsg('');
+    if (!termsAgreed) {
+      setErrorMsg(t.termsRequiredError);
+      return;
+    }
     setIsBusy(true);
-    const res = await signInWithEmail(emailInput.trim(), passwordInput, emailMode);
+    const res = await signInWithEmail(emailInput.trim(), passwordInput, emailMode, true);
     setIsBusy(false);
     if (res.info) {
       setInfoMsg(res.info);
@@ -225,12 +238,45 @@ export const LoginPage: React.FC = () => {
               {t.loginSubtitle}
             </motion.p>
 
+            {/* Terms & Conditions and Privacy Policy Explicit Consent */}
+            <div className="mt-6 w-full max-w-lg text-left">
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 text-xs leading-relaxed text-slate-700 shadow-xs backdrop-blur-md transition-colors hover:border-[#627e4a]/60">
+                <input
+                  id="login-terms-consent"
+                  type="checkbox"
+                  checked={termsAgreed}
+                  onChange={(e) => {
+                    setTermsAgreed(e.target.checked);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#627e4a] cursor-pointer"
+                />
+                <span>
+                  {t.termsConsentLabelPrefix}
+                  <Link
+                    to="/terms"
+                    className="font-semibold text-[#4d6839] underline hover:text-[#141414]"
+                  >
+                    {t.termsLinkText}
+                  </Link>{' '}
+                  &amp;{' '}
+                  <Link
+                    to="/privacy"
+                    className="font-semibold text-[#4d6839] underline hover:text-[#141414]"
+                  >
+                    {t.privacyLinkText}
+                  </Link>
+                  {t.termsConsentLabelSuffix}
+                </span>
+              </label>
+            </div>
+
             {/* Primary Frosted Glass Action Buttons */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.24 }}
-              className="mt-7 flex w-full max-w-lg flex-col items-center justify-center gap-3 sm:flex-row"
+              className="mt-5 flex w-full max-w-lg flex-col items-center justify-center gap-3 sm:flex-row"
             >
               <motion.button
                 type="button"

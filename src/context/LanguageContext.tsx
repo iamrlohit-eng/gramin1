@@ -195,6 +195,33 @@ interface TranslationDictionary {
   auditSealShaLabel: string;
   auditSealScanHint: string;
   auditSealVerifyBtn: string;
+  navHistory: string;
+  termsConsentLabelPrefix: string;
+  termsLinkText: string;
+  privacyLinkText: string;
+  termsConsentLabelSuffix: string;
+  termsRequiredError: string;
+  termsGateTitle: string;
+  termsGateSubtitle: string;
+  termsGateBullet1: string;
+  termsGateBullet2: string;
+  termsGateBullet3: string;
+  termsGateAgreeBtn: string;
+  termsAcceptedBadge: string;
+  historyTitle: string;
+  historySubtitle: string;
+  historyTotalLabel: string;
+  historyDownloadsLabel: string;
+  historyBeforeLabel: string;
+  historyAfterLabel: string;
+  historyBeforeAfterTitle: string;
+  historyTimelineTitle: string;
+  historyAllUsersTitle: string;
+  historyEmptyTitle: string;
+  historyEmptyDesc: string;
+  historyOpenReportBtn: string;
+  historyDownloadPdfBtn: string;
+  historyViewAllBtn: string;
 }
 
 const translations: Record<LanguageCode, TranslationDictionary> = {
@@ -390,6 +417,33 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     auditSealShaLabel: 'SHA-256',
     auditSealScanHint: 'Scan QR to verify financial integrity & scheme compliance',
     auditSealVerifyBtn: 'Verify Live Seal',
+    navHistory: 'Report History',
+    termsConsentLabelPrefix: 'I have read and agree to the',
+    termsLinkText: 'Terms & Conditions',
+    privacyLinkText: 'Privacy Policy',
+    termsConsentLabelSuffix: 'to unlock report creation and PDF downloads.',
+    termsRequiredError: 'Please agree to the Terms & Conditions and Privacy Policy before continuing.',
+    termsGateTitle: 'Accept Terms & Conditions and Privacy Policy',
+    termsGateSubtitle: 'Before creating a Detailed Project Report or downloading/generating your bank-ready PDF, please confirm that you agree to our Terms & Conditions and Privacy Policy.',
+    termsGateBullet1: 'Financial projections and scheme subsidies are standardized planning estimates for bank appraisal.',
+    termsGateBullet2: 'Applicant names and mobile numbers stay strictly on your device and are never uploaded.',
+    termsGateBullet3: 'Your non-PII report generation count and PDF history are tracked to keep your before/after records.',
+    termsGateAgreeBtn: 'I Agree — Unlock Report & PDF Access',
+    termsAcceptedBadge: 'Terms & Privacy Agreed',
+    historyTitle: 'Report & PDF Generation History',
+    historySubtitle: 'Track every bank-ready PDF you generated in sequence (before and after), plus activity across all users.',
+    historyTotalLabel: 'Total Reports / PDFs Created',
+    historyDownloadsLabel: 'PDF Downloads',
+    historyBeforeLabel: 'Before (Previous PDF)',
+    historyAfterLabel: 'After (Latest PDF)',
+    historyBeforeAfterTitle: 'Before vs. After Progression',
+    historyTimelineTitle: 'Your Generated PDFs (Chronological Record)',
+    historyAllUsersTitle: 'Every User Generation Tracker',
+    historyEmptyTitle: 'No generated PDFs recorded yet',
+    historyEmptyDesc: 'Create your first bank-ready loan report in the Loan Advisor to start tracking your before and after PDF history.',
+    historyOpenReportBtn: 'Open Report',
+    historyDownloadPdfBtn: 'Download PDF',
+    historyViewAllBtn: 'View Full History',
   },
 
   kn: {
@@ -584,6 +638,33 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     auditSealShaLabel: 'SHA-256',
     auditSealScanHint: 'ಹಣಕಾಸು ಸುರಕ್ಷತೆ ಮತ್ತು ಯೋಜನೆ ಅನುಸರಣೆ ಪರಿಶೀಲಿಸಲು QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
     auditSealVerifyBtn: 'ಲೈವ್ ಸೀಲ್ ಪರಿಶೀಲಿಸಿ',
+    navHistory: 'ವರದಿ ಇತಿಹಾಸ',
+    termsConsentLabelPrefix: 'ವರದಿ ರಚನೆ ಮತ್ತು PDF ಡೌನ್‌ಲೋಡ್ ಅನುಮತಿಗಾಗಿ ನಾನು',
+    termsLinkText: 'ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು',
+    privacyLinkText: 'ಗೌಪ್ಯತಾ ನೀತಿ',
+    termsConsentLabelSuffix: 'ಗೆ ಒಪ್ಪುತ್ತೇನೆ.',
+    termsRequiredError: 'ಮುಂದುವರಿಯುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು ಹಾಗೂ ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿ.',
+    termsGateTitle: 'ನಿಯಮಗಳು, ಷರತ್ತುಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿ',
+    termsGateSubtitle: 'ಬ್ಯಾಂಕ್ ವರದಿ (DPR) ರಚಿಸುವ ಅಥವಾ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡುವ ಮೊದಲು, ದಯವಿಟ್ಟು ನಮ್ಮ ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಯನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಿ.',
+    termsGateBullet1: 'ಹಣಕಾಸು ಅಂದಾಜುಗಳು ಮತ್ತು ಸಬ್ಸಿಡಿ ಲೆಕ್ಕಾಚಾರಗಳು ಬ್ಯಾಂಕ್ ಮೌಲ್ಯಮಾಪನಕ್ಕಾಗಿ ಮಾರ್ಗದರ್ಶಿ ಅಂಕಿಅಂಶಗಳಾಗಿವೆ.',
+    termsGateBullet2: 'ಅರ್ಜಿದಾರರ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತದೆ, ಸರ್ವರ್‌ಗೆ ಹೋಗುವುದಿಲ್ಲ.',
+    termsGateBullet3: 'ನಿಮ್ಮ ಹಿಂದಿನ ಮತ್ತು ನಂತರದ ವರದಿಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ನೀವು ರಚಿಸಿದ PDF ಸಂಖ್ಯೆ ಮತ್ತು ಇತಿಹಾಸವನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.',
+    termsGateAgreeBtn: 'ನಾನು ಒಪ್ಪುತ್ತೇನೆ — ವರದಿ ಮತ್ತು PDF ಅನುಮತಿ ಪಡೆಯಿರಿ',
+    termsAcceptedBadge: 'ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ ಒಪ್ಪಲಾಗಿದೆ',
+    historyTitle: 'ವರದಿ ಮತ್ತು PDF ರಚನೆ ಇತಿಹಾಸ',
+    historySubtitle: 'ನೀವು ರಚಿಸಿದ ಪ್ರತಿ ಬ್ಯಾಂಕ್-ಸಿದ್ಧ PDF (ಹಿಂದಿನದು ಮತ್ತು ನಂತರದ್ದು) ಹಾಗೂ ಎಲ್ಲಾ ಬಳಕೆದಾರರ ವರದಿ ಸಂಖ್ಯೆಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.',
+    historyTotalLabel: 'ಒಟ್ಟು ರಚಿಸಿದ ವರದಿಗಳು / PDF',
+    historyDownloadsLabel: 'PDF ಡೌನ್‌ಲೋಡ್‌ಗಳು',
+    historyBeforeLabel: 'ಮೊದಲು (ಹಿಂದಿನ PDF)',
+    historyAfterLabel: 'ನಂತರ (ಇತ್ತೀಚಿನ PDF)',
+    historyBeforeAfterTitle: 'ಮೊದಲು ಮತ್ತು ನಂತರದ ವರದಿ ಹೋಲಿಕೆ',
+    historyTimelineTitle: 'ನಿಮ್ಮ ರಚಿಸಿದ PDF ಗಳ ಕ್ರಮಬದ್ಧ ದಾಖಲೆ',
+    historyAllUsersTitle: 'ಎಲ್ಲಾ ಬಳಕೆದಾರರ ವರದಿ ಟ್ರ್ಯಾಕರ್',
+    historyEmptyTitle: 'ಇನ್ನೂ ಯಾವುದೇ PDF ದಾಖಲಾಗಿಲ್ಲ',
+    historyEmptyDesc: 'ನಿಮ್ಮ ಮೊದಲ ಮತ್ತು ನಂತರದ PDF ಇತಿಹಾಸವನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಸಾಲ ಸಲಹೆಗಾರರಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ವರದಿಯನ್ನು ರಚಿಸಿ.',
+    historyOpenReportBtn: 'ವರದಿ ತೆರೆಯಿರಿ',
+    historyDownloadPdfBtn: 'PDF ಡೌನ್‌ಲೋಡ್',
+    historyViewAllBtn: 'ಪೂರ್ಣ ಇತಿಹಾಸ ನೋಡಿ',
   },
 
   hi: {
@@ -778,6 +859,33 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     auditSealShaLabel: 'SHA-256',
     auditSealScanHint: 'वित्तीय सटीकता और योजना अनुपालन सत्यापित करने के लिए QR स्कैन करें',
     auditSealVerifyBtn: 'लाइव सील सत्यापित करें',
+    navHistory: 'रिपोर्ट इतिहास',
+    termsConsentLabelPrefix: 'रिपोर्ट बनाने और PDF डाउनलोड करने की अनुमति के लिए मैं',
+    termsLinkText: 'नियम एवं शर्तें',
+    privacyLinkText: 'गोपनीयता नीति',
+    termsConsentLabelSuffix: 'से सहमत हूँ।',
+    termsRequiredError: 'आगे बढ़ने से पहले कृपया नियम एवं शर्तें और गोपनीयता नीति से सहमत हों।',
+    termsGateTitle: 'नियम एवं शर्तें और गोपनीयता नीति स्वीकार करें',
+    termsGateSubtitle: 'बैंक-तैयार DPR रिपोर्ट बनाने या PDF डाउनलोड/जनरेट करने से पहले कृपया हमारे नियम एवं शर्तें और गोपनीयता नीति की पुष्टि करें।',
+    termsGateBullet1: 'वित्तीय अनुमान और सब्सिडी दरें बैंक मूल्यांकन के लिए मानकीकृत योजना आंकड़े हैं।',
+    termsGateBullet2: 'आवेदक का नाम और मोबाइल नंबर केवल आपके डिवाइस पर सुरक्षित रहता है, सर्वर पर नहीं भेजा जाता।',
+    termsGateBullet3: 'आपके पहले और बाद के रिकॉर्ड रखने के लिए आपके द्वारा बनाई गई PDF संख्या और इतिहास को ट्रैक किया जाता है।',
+    termsGateAgreeBtn: 'मैं सहमत हूँ — रिपोर्ट और PDF अनुमति दें',
+    termsAcceptedBadge: 'नियम व गोपनीयता स्वीकृत',
+    historyTitle: 'रिपोर्ट और PDF निर्माण इतिहास',
+    historySubtitle: 'अपने द्वारा बनाई गई हर बैंक-तैयार PDF (पहले और बाद की) और सभी उपयोगकर्ताओं की रिपोर्ट संख्या को ट्रैक करें।',
+    historyTotalLabel: 'कुल बनाई गई रिपोर्ट / PDF',
+    historyDownloadsLabel: 'PDF डाउनलोड',
+    historyBeforeLabel: 'पहले (पिछली PDF)',
+    historyAfterLabel: 'बाद में (नवीनतम PDF)',
+    historyBeforeAfterTitle: 'पहले बनाम बाद की रिपोर्ट प्रगति',
+    historyTimelineTitle: 'आपकी बनाई गई PDF (क्रमवार रिकॉर्ड)',
+    historyAllUsersTitle: 'सभी उपयोगकर्ता रिपोर्ट ट्रैकर',
+    historyEmptyTitle: 'अभी तक कोई PDF रिकॉर्ड नहीं है',
+    historyEmptyDesc: 'अपना पहले और बाद का PDF इतिहास ट्रैक करने के लिए ऋण सलाहकार में पहली रिपोर्ट बनाएं।',
+    historyOpenReportBtn: 'रिपोर्ट खोलें',
+    historyDownloadPdfBtn: 'PDF डाउनलोड करें',
+    historyViewAllBtn: 'पूरा इतिहास देखें',
   },
 };
 

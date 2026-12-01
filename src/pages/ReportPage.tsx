@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  History,
   IndianRupee,
   Landmark,
   LayoutGrid,
@@ -30,6 +31,8 @@ import {
   YAxis,
 } from 'recharts';
 import { BankDprSheet } from '../components/BankDprSheet';
+import { TermsConsentGate } from '../components/TermsConsentGate';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { SAMPLE_DEMO_REPORT } from '../data/mockDpr';
 import {
@@ -192,14 +195,22 @@ export const ReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { language, t } = useLanguage();
+  const { token, isAuthenticated, hasAcceptedTerms, fetchReportHistory } = useAuth();
 
   const [backendReport, setBackendReport] = useState<DPRGenerateResponse | null>(null);
   const [sampleReport, setSampleReport] = useState<DprReport | null>(null);
+  const [isLoadingReport, setIsLoadingReport] = useState<boolean>(false);
+  const [historyBanner, setHistoryBanner] = useState<{
+    sequenceNumber: number;
+    totalGenerated: number;
+    previousAuditId: string | null;
+  } | null>(null);
   const [localPii, setLocalPii] = useState<LocalApplicantPii>({
     name: '',
     phone: '',
   });
   const [isDownloadingSample, setIsDownloadingSample] = useState(false);
+  const [isDownloadingBackendPdf, setIsDownloadingBackendPdf] = useState(false);
   const [downloadNotice, setDownloadNotice] = useState<{ filename: string; url: string } | null>(
     null
   );
@@ -229,26 +240,111 @@ export const ReportPage: React.FC = () => {
     if (id === 'sample') {
       setBackendReport(null);
       setSampleReport(SAMPLE_DEMO_REPORT);
+      setHistoryBanner(null);
       return;
     }
 
-    // 3. Read dynamic DPRGenerateResponse from sessionStorage; redirect to /advisor if missing
+    // 3. Read dynamic DPRGenerateResponse from sessionStorage only when it matches the requested audit ID
     try {
       const rawReport = window.sessionStorage.getItem('graminartha_report_data');
       if (rawReport) {
         const parsed = JSON.parse(rawReport) as DPRGenerateResponse;
-        if (parsed?.financial_analysis && parsed?.audit_seal && parsed?.scheme_match) {
+        if (
+          parsed?.financial_analysis &&
+          parsed?.audit_seal &&
+          parsed?.scheme_match &&
+          (!id || parsed.audit_seal.audit_id === id)
+        ) {
           setBackendReport(parsed);
           setSampleReport(null);
           return;
         }
       }
     } catch {
-      // Ignore malformed report JSON and redirect cleanly
+      // Ignore malformed report JSON and fetch from history below
     }
 
-    navigate('/advisor', { replace: true });
-  }, [id, navigate]);
+    if (!id) {
+      navigate('/advisor', { replace: true });
+      return;
+    }
+
+    if (!hasAcceptedTerms) {
+      return;
+    }
+
+    let active = true;
+    setIsLoadingReport(true);
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    void fetch(`${API_BASE}/api/v1/reports/${encodeURIComponent(id)}`, {
+      headers,
+      credentials: 'include',
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Report not found');
+        return (await res.json()) as {
+          record?: { sequence_number?: number; previous_audit_id?: string | null };
+          report?: DPRGenerateResponse;
+        };
+      })
+      .then((payload) => {
+        if (!active) return;
+        if (payload?.report?.financial_analysis && payload?.report?.audit_seal) {
+          const loaded = payload.report;
+          if (payload.record?.sequence_number && !loaded.history_meta) {
+            loaded.history_meta = {
+              sequence_number: payload.record.sequence_number,
+              previous_audit_id: payload.record.previous_audit_id ?? null,
+              created_at: loaded.audit_seal.timestamp_utc || new Date().toISOString(),
+            };
+          }
+          setBackendReport(loaded);
+          setSampleReport(null);
+          setIsLoadingReport(false);
+        } else {
+          navigate('/advisor', { replace: true });
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsLoadingReport(false);
+        navigate('/advisor', { replace: true });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, hasAcceptedTerms, token, navigate]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !hasAcceptedTerms || !backendReport) {
+      return;
+    }
+    let active = true;
+    void fetchReportHistory().then((res) => {
+      if (!active || !res) return;
+      const currentAuditId = backendReport.audit_seal.audit_id;
+      const matched = res.myHistory.find((h) => h.audit_id === currentAuditId);
+      const seq = matched?.sequence_number || backendReport.history_meta?.sequence_number || res.myTotalGenerated;
+      const prevId =
+        matched?.previous_audit_id ??
+        backendReport.history_meta?.previous_audit_id ??
+        res.previousReport?.audit_id ??
+        null;
+      setHistoryBanner({
+        sequenceNumber: seq || 1,
+        totalGenerated: res.myTotalGenerated || 1,
+        previousAuditId: prevId && prevId !== currentAuditId ? prevId : null,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, hasAcceptedTerms, backendReport, fetchReportHistory]);
 
   // Ensure /report/sample still obtains a live audit seal if unsealed
   useEffect(() => {
@@ -296,8 +392,58 @@ export const ReportPage: React.FC = () => {
     }
   }, [sampleReport]);
 
+  const handleDownloadGeneratedPdf = async (pdfHref: string, auditId: string) => {
+    if (isAuthenticated && !hasAcceptedTerms) {
+      setDownloadError(t.termsRequiredError);
+      return;
+    }
+    setIsDownloadingBackendPdf(true);
+    setDownloadError('');
+    try {
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      const res = await fetch(pdfHref, {
+        headers,
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        let errText = 'Please agree to Terms & Conditions before downloading the PDF.';
+        try {
+          const errData = (await res.json()) as { detail?: string; error?: string };
+          if (errData.detail || errData.error) {
+            errText = errData.detail || errData.error || errText;
+          }
+        } catch {
+          // Ignore non-JSON response
+        }
+        setDownloadError(errText);
+        return;
+      }
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const filename = `DPR_${auditId}.pdf`;
+      const anchor = document.createElement('a');
+      anchor.href = blobUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setDownloadNotice({ filename, url: blobUrl });
+    } catch {
+      setDownloadError('Could not download the compiled PDF right now. Please try again.');
+    } finally {
+      setIsDownloadingBackendPdf(false);
+    }
+  };
+
   const handleDownloadSamplePdf = async () => {
     if (!sampleReport) return;
+    if (isAuthenticated && !hasAcceptedTerms) {
+      setDownloadError(t.termsRequiredError);
+      return;
+    }
     setIsDownloadingSample(true);
     setDownloadError('');
     try {
@@ -318,6 +464,26 @@ export const ReportPage: React.FC = () => {
         sampleReport.district
       );
       setDownloadNotice({ filename, url: blobUrl });
+
+      if (isAuthenticated && hasAcceptedTerms) {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'GraminArthaApp',
+        };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        void fetch(
+          `${API_BASE}/api/v1/reports/${encodeURIComponent(
+            reportToExport.auditSeal?.audit_id || 'SAMPLE'
+          )}/downloaded`,
+          {
+            method: 'POST',
+            headers,
+            credentials: 'include',
+          }
+        ).catch(() => undefined);
+      }
     } catch {
       setDownloadError(
         'Could not save PDF directly in this browser. Use the Print A4 button next to it.'
@@ -326,6 +492,16 @@ export const ReportPage: React.FC = () => {
       setIsDownloadingSample(false);
     }
   };
+
+  if (isLoadingReport) {
+    return (
+      <main className="mx-auto flex min-h-[60vh] max-w-6xl items-center justify-center px-4 py-12 text-sm font-medium text-slate-600">
+        {isAuthenticated && !hasAcceptedTerms && <TermsConsentGate />}
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#627e4a]" aria-hidden="true" />
+        <span>Loading Bankable DPR Report...</span>
+      </main>
+    );
+  }
 
   // Render dynamic DPRGenerateResponse view
   if (backendReport && sheetReport) {
@@ -372,6 +548,39 @@ export const ReportPage: React.FC = () => {
 
     return (
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        {isAuthenticated && !hasAcceptedTerms && <TermsConsentGate />}
+
+        {historyBanner && (
+          <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#627e4a]/30 bg-[#627e4a]/8 px-4 py-2.5 text-xs font-medium text-[#2b3c20]">
+            <div className="flex flex-wrap items-center gap-2">
+              <History className="h-4 w-4 shrink-0 text-[#4d6839]" aria-hidden="true" />
+              <span>
+                Report{' '}
+                <strong className="font-mono-nums">
+                  #{historyBanner.sequenceNumber} of {historyBanner.totalGenerated}
+                </strong>
+                {historyBanner.previousAuditId ? (
+                  <>
+                    {' · '}
+                    <Link
+                      to={`/report/${encodeURIComponent(historyBanner.previousAuditId)}`}
+                      className="font-semibold text-[#4d6839] underline hover:text-[#141414]"
+                    >
+                      {t.historyBeforeLabel}: {historyBanner.previousAuditId}
+                    </Link>
+                  </>
+                ) : null}
+              </span>
+            </div>
+            <Link
+              to="/history"
+              className="font-semibold text-[#4d6839] underline hover:text-[#141414]"
+            >
+              {t.historyViewAllBtn} →
+            </Link>
+          </div>
+        )}
+
         {/* Top Action Bar (Hidden in Print) */}
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4">
           <Link
@@ -424,29 +633,63 @@ export const ReportPage: React.FC = () => {
               <span>{t.shareWhatsappBtn}</span>
             </a>
 
-            <a
-              href={pdfHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              download={`DPR_${seal.audit_id}.pdf`}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[9px] bg-[#1e1e1e] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4d6839] whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => void handleDownloadGeneratedPdf(pdfHref, seal.audit_id)}
+              disabled={isDownloadingBackendPdf || (isAuthenticated && !hasAcceptedTerms)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[9px] bg-[#1e1e1e] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4d6839] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-65"
             >
-              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t.downloadPdfBtn}</span>
-            </a>
+              {isDownloadingBackendPdf ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>{t.downloadingPdfBtn}</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t.downloadPdfBtn}</span>
+                </>
+              )}
+            </button>
 
             <button
               type="button"
+              disabled={isAuthenticated && !hasAcceptedTerms}
               onClick={() => window.print()}
               title="Print Official A4 Bank Report"
               aria-label="Print Official A4 Bank Report"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#fafafa] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#fafafa] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
               <Printer className="h-4 w-4 text-[#4d6839]" aria-hidden="true" />
               <span className="hidden sm:inline">Print A4</span>
             </button>
           </div>
         </div>
+
+        {downloadNotice && (
+          <div
+            role="status"
+            className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#627e4a]/30 bg-[#627e4a]/10 px-4 py-2.5 text-xs font-semibold text-[#4d6839]"
+          >
+            <span>PDF ready: {downloadNotice.filename}</span>
+            <a
+              href={downloadNotice.url}
+              download={downloadNotice.filename}
+              className="underline hover:text-[#141414]"
+            >
+              Save / Open PDF File
+            </a>
+          </div>
+        )}
+
+        {downloadError && (
+          <div
+            role="alert"
+            className="no-print mb-4 rounded-[12px] border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800"
+          >
+            {downloadError}
+          </div>
+        )}
 
         {/* Official Bank A4 Sheet */}
         <div className={viewMode === 'bank_a4' ? 'block' : 'hidden print-only-bank-sheet'}>
@@ -890,7 +1133,11 @@ export const ReportPage: React.FC = () => {
 
   // Sample Report preview fallback (/report/sample only)
   if (!sampleReport) {
-    return null;
+    return isAuthenticated && !hasAcceptedTerms ? (
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <TermsConsentGate />
+      </main>
+    ) : null;
   }
 
   const sampleWhatsappMessage = encodeURIComponent(
@@ -909,6 +1156,7 @@ export const ReportPage: React.FC = () => {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      {isAuthenticated && !hasAcceptedTerms && <TermsConsentGate />}
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4">
         <Link
           to="/advisor"
@@ -963,7 +1211,7 @@ export const ReportPage: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadSamplePdf}
-            disabled={isDownloadingSample}
+            disabled={isDownloadingSample || (isAuthenticated && !hasAcceptedTerms)}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-[9px] bg-[#1e1e1e] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4d6839] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75"
           >
             {isDownloadingSample ? (
@@ -981,10 +1229,11 @@ export const ReportPage: React.FC = () => {
 
           <button
             type="button"
+            disabled={isAuthenticated && !hasAcceptedTerms}
             onClick={() => window.print()}
             title="Print Official A4 Bank Report"
             aria-label="Print Official A4 Bank Report"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#fafafa] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#fafafa] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Printer className="h-4 w-4 text-[#4d6839]" aria-hidden="true" />
             <span className="hidden sm:inline">Print A4</span>

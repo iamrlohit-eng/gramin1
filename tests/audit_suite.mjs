@@ -186,6 +186,133 @@ async function runTests() {
   assert.equal(unauthHistory.status, 401);
   console.log('✓ Auth session guard passed');
 
+  // 8. Terms & Privacy Consent Gate + Before/After PDF History Tracking
+  const guestUnconsentedRes = await fetch(`${BASE_URL}/api/auth/guest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GraminArthaApp' },
+    body: JSON.stringify({ termsAccepted: false }),
+  });
+  assert.equal(guestUnconsentedRes.status, 200);
+  const guestData = await guestUnconsentedRes.json();
+  assert.ok(guestData.token);
+  assert.equal(guestData.session?.termsAccepted, false);
+
+  const blockedDprRes = await fetch(`${BASE_URL}/api/v1/generate-dpr`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'GraminArthaApp',
+      Authorization: `Bearer ${guestData.token}`,
+    },
+    body: JSON.stringify({
+      user_query: 'Dairy farming unit with 2 cows',
+      language: 'en',
+      business_stage: 'new',
+      district: 'Davangere',
+      area_type: 'rural',
+      total_budget: 150000,
+      own_contribution: 15000,
+      category: 'Women',
+    }),
+  });
+  assert.equal(blockedDprRes.status, 403, 'DPR generation must block unconsented user');
+
+  const blockedPdfRes = await fetch(`${BASE_URL}${dpr.pdf_url}`, {
+    headers: { Authorization: `Bearer ${guestData.token}` },
+  });
+  assert.equal(blockedPdfRes.status, 403, 'PDF download must block unconsented user');
+
+  const acceptTermsRes = await fetch(`${BASE_URL}/api/auth/accept-terms`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'GraminArthaApp',
+      Authorization: `Bearer ${guestData.token}`,
+    },
+    body: JSON.stringify({ accepted: true }),
+  });
+  assert.equal(acceptTermsRes.status, 200);
+  const acceptedData = await acceptTermsRes.json();
+  assert.equal(acceptedData.ok, true);
+  assert.equal(acceptedData.session?.termsAccepted, true);
+  const consentedToken = acceptedData.token;
+
+  // Report #1 ("Before")
+  const gen1Res = await fetch(`${BASE_URL}/api/v1/generate-dpr`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'GraminArthaApp',
+      Authorization: `Bearer ${consentedToken}`,
+    },
+    body: JSON.stringify({
+      user_query: 'Tailoring unit with 2 sewing machines',
+      language: 'en',
+      business_stage: 'new',
+      district: 'Davangere',
+      area_type: 'rural',
+      total_budget: 80000,
+      own_contribution: 4000,
+      category: 'Women',
+    }),
+  });
+  assert.equal(gen1Res.status, 200);
+  const gen1 = await gen1Res.json();
+  assert.equal(gen1.history_meta?.sequence_number, 1);
+
+  // Report #2 ("After")
+  const gen2Res = await fetch(`${BASE_URL}/api/v1/generate-dpr`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'GraminArthaApp',
+      Authorization: `Bearer ${consentedToken}`,
+    },
+    body: JSON.stringify({
+      user_query: 'Dairy farming unit with 2 high-yield cows',
+      language: 'en',
+      business_stage: 'new',
+      district: 'Harihar',
+      area_type: 'rural',
+      total_budget: 150000,
+      own_contribution: 7500,
+      category: 'Women',
+    }),
+  });
+  assert.equal(gen2Res.status, 200);
+  const gen2 = await gen2Res.json();
+  assert.equal(gen2.history_meta?.sequence_number, 2);
+  assert.equal(gen2.history_meta?.previous_audit_id, gen1.audit_seal.audit_id);
+
+  // Download Report #1 PDF cleanly with consented token and confirm download counter increments
+  const dl1Res = await fetch(`${BASE_URL}${gen1.pdf_url}`, {
+    headers: { Authorization: `Bearer ${consentedToken}` },
+  });
+  assert.equal(dl1Res.status, 200);
+  assert.equal(dl1Res.headers.get('content-type'), 'application/pdf');
+
+  // Verify Before/After & Every User History endpoint
+  const histRes = await fetch(`${BASE_URL}/api/v1/reports/history`, {
+    headers: { Authorization: `Bearer ${consentedToken}` },
+  });
+  assert.equal(histRes.status, 200);
+  const hist = await histRes.json();
+  assert.equal(hist.myTotalGenerated, 2);
+  assert.equal(hist.myTotalDownloads, 1);
+  assert.equal(hist.previousReport?.audit_id, gen1.audit_seal.audit_id);
+  assert.equal(hist.latestReport?.audit_id, gen2.audit_seal.audit_id);
+  assert.ok(Array.isArray(hist.allUsersTracker) && hist.allUsersTracker.length >= 1);
+
+  // Verify older ("Before") report can be reopened directly via GET /api/v1/reports/:auditId
+  const reopenRes = await fetch(
+    `${BASE_URL}/api/v1/reports/${encodeURIComponent(gen1.audit_seal.audit_id)}`,
+    { headers: { Authorization: `Bearer ${consentedToken}` } }
+  );
+  assert.equal(reopenRes.status, 200);
+  const reopenData = await reopenRes.json();
+  assert.equal(reopenData.report?.audit_seal?.audit_id, gen1.audit_seal.audit_id);
+  console.log('✓ Terms/Privacy consent gate & Before/After PDF history tracking passed');
+
   console.log('\nALL AUDIT & REGRESSION TESTS PASSED.');
 }
 

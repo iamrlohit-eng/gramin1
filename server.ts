@@ -98,6 +98,8 @@ export interface ServerSessionPayload {
   identifier: string;
   operatorName?: string;
   operatorEmail?: string;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: string;
   exp: number;
 }
 
@@ -162,9 +164,221 @@ interface AuditSealRecord {
   qr_image_data_uri: string;
 }
 
+interface UserConsentRecord {
+  user_id: string;
+  identifier: string;
+  auth_method: 'guest' | 'google' | 'email';
+  role: 'guest' | 'csc_operator';
+  accepted: boolean;
+  accepted_at: string;
+}
+
+interface ReportHistoryRecord {
+  id: string;
+  sequence_number: number;
+  user_id: string;
+  user_identifier: string;
+  auth_method: 'guest' | 'google' | 'email';
+  role: 'guest' | 'csc_operator';
+  audit_id: string;
+  business_type: string;
+  user_query: string;
+  district: string;
+  scheme_name: string;
+  total_cost: string;
+  subsidy_amount: string;
+  bank_loan: string;
+  dscr: string | null;
+  pdf_url: string;
+  pdf_download_count: number;
+  previous_audit_id: string | null;
+  created_at: string;
+  full_report?: Record<string, unknown>;
+}
+
 const GENERATED_PDFS_DIR = path.resolve(__dirname, 'backend', 'generated_pdfs');
 const VERIFIED_SEALS_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'verified_seals.json');
+const USER_CONSENTS_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'user_consents.json');
+const REPORT_HISTORY_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'report_history.json');
 const VERIFIED_REPORTS_STORE = new Map<string, AuditSealRecord>();
+const USER_CONSENTS_STORE = new Map<string, UserConsentRecord>();
+const REPORT_HISTORY_LIST: ReportHistoryRecord[] = [];
+
+function loadUserConsentsFromDisk(): void {
+  if (!fs.existsSync(USER_CONSENTS_JSON_PATH)) return;
+  try {
+    const raw = fs.readFileSync(USER_CONSENTS_JSON_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as Record<string, UserConsentRecord>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    for (const [uid, rec] of Object.entries(parsed)) {
+      if (rec && typeof rec === 'object' && rec.accepted) {
+        USER_CONSENTS_STORE.set(uid, rec);
+      }
+    }
+  } catch (err) {
+    console.warn('[UserConsents load warning]:', err instanceof Error ? err.message : err);
+  }
+}
+
+function saveUserConsentsToDisk(): void {
+  try {
+    fs.mkdirSync(GENERATED_PDFS_DIR, { recursive: true });
+    const obj: Record<string, UserConsentRecord> = {};
+    for (const [k, v] of USER_CONSENTS_STORE.entries()) {
+      obj[k] = v;
+    }
+    fs.writeFileSync(USER_CONSENTS_JSON_PATH, JSON.stringify(obj, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[UserConsents save warning]:', err instanceof Error ? err.message : err);
+  }
+}
+
+function loadReportHistoryFromDisk(): void {
+  if (!fs.existsSync(REPORT_HISTORY_JSON_PATH)) return;
+  try {
+    const raw = fs.readFileSync(REPORT_HISTORY_JSON_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    for (const item of parsed) {
+      if (item && typeof item === 'object' && typeof item.audit_id === 'string') {
+        REPORT_HISTORY_LIST.push(item as ReportHistoryRecord);
+      }
+    }
+  } catch (err) {
+    console.warn('[ReportHistory load warning]:', err instanceof Error ? err.message : err);
+  }
+}
+
+function saveReportHistoryToDisk(): void {
+  try {
+    fs.mkdirSync(GENERATED_PDFS_DIR, { recursive: true });
+    fs.writeFileSync(REPORT_HISTORY_JSON_PATH, JSON.stringify(REPORT_HISTORY_LIST, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[ReportHistory save warning]:', err instanceof Error ? err.message : err);
+  }
+}
+
+loadUserConsentsFromDisk();
+loadReportHistoryFromDisk();
+
+function hasAcceptedTerms(session: ServerSessionPayload | null): boolean {
+  if (!session) return false;
+  if (session.termsAccepted) return true;
+  return Boolean(USER_CONSENTS_STORE.get(session.userId)?.accepted);
+}
+
+function recordUserConsent(session: ServerSessionPayload, acceptedAt?: string): UserConsentRecord {
+  const rec: UserConsentRecord = {
+    user_id: session.userId,
+    identifier: session.identifier,
+    auth_method: session.authMethod,
+    role: session.role,
+    accepted: true,
+    accepted_at: acceptedAt || new Date().toISOString(),
+  };
+  USER_CONSENTS_STORE.set(session.userId, rec);
+  saveUserConsentsToDisk();
+  return rec;
+}
+
+function maskIdentifier(
+  identifier: string,
+  authMethod: 'guest' | 'google' | 'email',
+  userId: string,
+  revealFull: boolean
+): string {
+  if (revealFull) {
+    return authMethod === 'guest' ? `Guest (${userId.slice(-6)})` : identifier;
+  }
+  if (authMethod === 'guest') {
+    return `Rural Entrepreneur (Guest #${userId.slice(-4)})`;
+  }
+  const atIdx = identifier.indexOf('@');
+  if (atIdx > 1) {
+    const local = identifier.slice(0, atIdx);
+    const domain = identifier.slice(atIdx);
+    return `${local.slice(0, 2)}***${domain}`;
+  }
+  return `${identifier.slice(0, 2)}***`;
+}
+
+async function recordGeneratedReport(
+  session: ServerSessionPayload,
+  userQuery: string,
+  payload: Record<string, unknown>
+): Promise<ReportHistoryRecord | null> {
+  const seal = payload.audit_seal as Record<string, unknown> | undefined;
+  const scheme = payload.scheme_match as Record<string, unknown> | undefined;
+  const fin = payload.financial_analysis as Record<string, unknown> | undefined;
+  const cashflow = fin?.cashflow as Record<string, unknown> | undefined;
+  const cost = cashflow?.cost as Record<string, unknown> | undefined;
+  const dscrObj = fin?.dscr as Record<string, unknown> | undefined;
+  const profile = payload.extracted_profile as Record<string, unknown> | undefined;
+
+  const auditId = typeof seal?.audit_id === 'string' ? seal.audit_id.trim().toUpperCase() : '';
+  if (!auditId) return null;
+
+  const userReports = REPORT_HISTORY_LIST.filter((r) => r.user_id === session.userId);
+  const sequenceNumber = userReports.length + 1;
+  const previousAuditId =
+    userReports.length > 0 ? userReports[userReports.length - 1].audit_id : null;
+
+  const record: ReportHistoryRecord = {
+    id: crypto.randomUUID(),
+    sequence_number: sequenceNumber,
+    user_id: session.userId,
+    user_identifier: session.identifier,
+    auth_method: session.authMethod,
+    role: session.role,
+    audit_id: auditId,
+    business_type: String(profile?.business_type || seal?.business_type || 'Rural Micro-Enterprise'),
+    user_query: userQuery.slice(0, 200),
+    district: String(profile?.district || seal?.district || 'Davangere'),
+    scheme_name: String(scheme?.scheme_name || seal?.scheme_name || 'PM Mudra Yojana'),
+    total_cost: String(cost?.total_cost || seal?.total_cost || '0.00'),
+    subsidy_amount: String(cost?.subsidy_amount || seal?.subsidy_amount || '0.00'),
+    bank_loan: String(cost?.bank_loan || seal?.bank_loan || '0.00'),
+    dscr: dscrObj?.dscr !== undefined && dscrObj?.dscr !== null ? String(dscrObj.dscr) : null,
+    pdf_url: String(payload.pdf_url || `/static/DPR_${auditId}.pdf`),
+    pdf_download_count: 0,
+    previous_audit_id: previousAuditId,
+    created_at: new Date().toISOString(),
+    full_report: payload,
+  };
+
+  if (REPORT_HISTORY_LIST.length >= 2000) {
+    REPORT_HISTORY_LIST.shift();
+  }
+  REPORT_HISTORY_LIST.push(record);
+  saveReportHistoryToDisk();
+
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from('report_history').insert({
+        id: record.id,
+        sequence_number: record.sequence_number,
+        user_id: record.user_id,
+        user_identifier: record.user_identifier,
+        auth_method: record.auth_method,
+        audit_id: record.audit_id,
+        business_type: record.business_type,
+        district: record.district,
+        scheme_name: record.scheme_name,
+        total_cost: record.total_cost,
+        subsidy_amount: record.subsidy_amount,
+        bank_loan: record.bank_loan,
+        dscr: record.dscr,
+        pdf_url: record.pdf_url,
+        previous_audit_id: record.previous_audit_id,
+        created_at: record.created_at,
+      });
+    } catch {
+      // Optional Supabase table may not exist; disk JSON remains authoritative fallback
+    }
+  }
+
+  return record;
+}
 
 function normalizeAuditSealRecord(raw: Record<string, unknown>): AuditSealRecord | null {
   const auditId = typeof raw.audit_id === 'string' ? raw.audit_id.trim().toUpperCase() : '';
@@ -887,13 +1101,39 @@ async function startServer() {
       return;
     }
 
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (session && !hasAcceptedTerms(session)) {
+      res.status(403).json({
+        detail: 'Please agree to Terms & Conditions and Privacy Policy before downloading PDFs.',
+      });
+      return;
+    }
+
     const safePath = path.resolve(GENERATED_PDFS_DIR, rawName);
     if (!safePath.startsWith(`${GENERATED_PDFS_DIR}${path.sep}`)) {
       res.status(403).json({ detail: 'Access denied.' });
       return;
     }
 
+    const markPdfDownloaded = () => {
+      const match = rawName.match(/^DPR_(GA-[A-Za-z0-9-]+)\.pdf$/i);
+      if (!match) return;
+      const auditId = match[1].toUpperCase();
+      const target =
+        (session
+          ? REPORT_HISTORY_LIST.find(
+              (r) => r.audit_id === auditId && r.user_id === session.userId
+            )
+          : undefined) || REPORT_HISTORY_LIST.find((r) => r.audit_id === auditId);
+      if (target) {
+        target.pdf_download_count += 1;
+        saveReportHistoryToDisk();
+      }
+    };
+
     if (fs.existsSync(safePath)) {
+      markPdfDownloaded();
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${rawName}"`);
       res.sendFile(safePath);
@@ -907,6 +1147,7 @@ async function startServer() {
           signal: AbortSignal.timeout(10000),
         });
         if (upstream.ok) {
+          markPdfDownloaded();
           const buf = Buffer.from(await upstream.arrayBuffer());
           res.setHeader('Content-Type', 'application/pdf');
           res.setHeader('Content-Disposition', `attachment; filename="${rawName}"`);
@@ -923,6 +1164,16 @@ async function startServer() {
 
   // Primary Full-Stack DPR Generation Endpoint (strict 8-field contract, Zero PII)
   app.post('/api/v1/generate-dpr', dprRateLimit, async (req, res) => {
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (session && !hasAcceptedTerms(session)) {
+      res.status(403).json({
+        detail:
+          'Please agree to the Terms & Conditions and Privacy Policy before generating your report or PDF.',
+      });
+      return;
+    }
+
     const validation = validateAdvisorRequest(req.body);
     if (!validation.ok) {
       res.status(422).json({ detail: validation.errors });
@@ -935,6 +1186,20 @@ async function startServer() {
       (req.headers['x-forwarded-host'] as string) || req.get('host') || `localhost:${PORT}`;
     const host = hostHeader.split(',')[0].trim();
     const appOrigin = (process.env.APP_URL || '').replace(/\/+$/, '') || `${proto}://${host}`;
+
+    const attachHistoryMeta = async (payload: Record<string, unknown>) => {
+      if (!session) return payload;
+      const recorded = await recordGeneratedReport(session, validation.data.user_query, payload);
+      if (!recorded) return payload;
+      return {
+        ...payload,
+        history_meta: {
+          sequence_number: recorded.sequence_number,
+          previous_audit_id: recorded.previous_audit_id,
+          created_at: recorded.created_at,
+        },
+      };
+    };
 
     const pythonUrl = await resolveActivePythonBackend();
     if (pythonUrl) {
@@ -961,7 +1226,8 @@ async function startServer() {
               VERIFIED_REPORTS_STORE.set(normalized.audit_id, normalized);
             }
           }
-          res.status(200).json(parsed);
+          const enriched = await attachHistoryMeta(parsed);
+          res.status(200).json(enriched);
           return;
         }
         if (upstream.status === 422 && parsed) {
@@ -985,7 +1251,8 @@ async function startServer() {
           }
         },
       });
-      res.status(200).json(responsePayload);
+      const enriched = await attachHistoryMeta(responsePayload as unknown as Record<string, unknown>);
+      res.status(200).json(enriched);
     } catch (err) {
       console.error('[generate-dpr error]:', err);
       res.status(500).json({
@@ -1312,6 +1579,7 @@ async function startServer() {
   // Complete Direct Google OAuth from one-time popup ticket inside the iframe session
   app.post('/api/auth/google/complete', verifyMutationOrigin, async (req, res) => {
     const ticket = typeof req.body?.ticket === 'string' ? req.body.ticket.trim() : '';
+    const termsAcceptedReq = req.body?.termsAccepted === true;
     const entry = ticket ? pendingGoogleTickets.get(ticket) : undefined;
     if (!entry) {
       res.status(401).json({ error: 'Invalid or expired Google sign-in ticket.' });
@@ -1323,6 +1591,12 @@ async function startServer() {
       return;
     }
 
+    const priorConsent = USER_CONSENTS_STORE.get(entry.userId);
+    const accepted = termsAcceptedReq || Boolean(priorConsent?.accepted);
+    const acceptedAt = termsAcceptedReq
+      ? new Date().toISOString()
+      : priorConsent?.accepted_at;
+
     const session: ServerSessionPayload = {
       userId: entry.userId,
       role: 'csc_operator',
@@ -1330,8 +1604,14 @@ async function startServer() {
       identifier: entry.email,
       operatorName: entry.fullName,
       operatorEmail: entry.email,
+      termsAccepted: accepted,
+      termsAcceptedAt: acceptedAt,
       exp: Date.now() + SESSION_TTL_MS,
     };
+
+    if (termsAcceptedReq) {
+      recordUserConsent(session, acceptedAt);
+    }
 
     const token = signSessionToken(session);
     const loginRecord = await trackLoginRecord(req, session);
@@ -1347,11 +1627,43 @@ async function startServer() {
       res.status(401).json({ authenticated: false });
       return;
     }
-    res.json({ authenticated: true, session, token });
+    const storedConsent = USER_CONSENTS_STORE.get(session.userId);
+    const hydratedSession: ServerSessionPayload = {
+      ...session,
+      termsAccepted: Boolean(session.termsAccepted || storedConsent?.accepted),
+      termsAcceptedAt: session.termsAcceptedAt || storedConsent?.accepted_at,
+    };
+    res.json({ authenticated: true, session: hydratedSession, token });
+  });
+
+  // Record explicit Terms & Conditions + Privacy Policy consent for active session
+  app.post('/api/auth/accept-terms', verifyMutationOrigin, (req, res) => {
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (req.body?.accepted !== true) {
+      res.status(400).json({ error: 'Explicit agreement to Terms & Conditions and Privacy Policy is required.' });
+      return;
+    }
+
+    const acceptedAt = new Date().toISOString();
+    const updatedSession: ServerSessionPayload = {
+      ...session,
+      termsAccepted: true,
+      termsAcceptedAt: acceptedAt,
+    };
+    recordUserConsent(updatedSession, acceptedAt);
+    const refreshedToken = signSessionToken(updatedSession);
+    setSessionCookie(req, res, refreshedToken);
+    res.json({ ok: true, token: refreshedToken, session: updatedSession });
   });
 
   // Path A: Instant Rural Entrepreneur Guest Access (recorded in Supabase)
   app.post('/api/auth/guest', verifyMutationOrigin, async (req, res) => {
+    const termsAcceptedReq = req.body?.termsAccepted === true;
     let userId = `guest_${crypto.randomUUID()}`;
 
     if (supabasePublic) {
@@ -1365,13 +1677,20 @@ async function startServer() {
       }
     }
 
+    const acceptedAt = termsAcceptedReq ? new Date().toISOString() : undefined;
     const session: ServerSessionPayload = {
       userId,
       role: 'guest',
       authMethod: 'guest',
       identifier: 'Rural Entrepreneur (Guest)',
+      termsAccepted: termsAcceptedReq,
+      termsAcceptedAt: acceptedAt,
       exp: Date.now() + SESSION_TTL_MS,
     };
+
+    if (termsAcceptedReq) {
+      recordUserConsent(session, acceptedAt);
+    }
 
     const token = signSessionToken(session);
     const loginRecord = await trackLoginRecord(req, session);
@@ -1383,6 +1702,7 @@ async function startServer() {
   app.post('/api/auth/supabase-session', verifyMutationOrigin, async (req, res) => {
     const accessToken =
       typeof req.body?.access_token === 'string' ? req.body.access_token.trim() : '';
+    const termsAcceptedReq = req.body?.termsAccepted === true;
     const verifier = supabaseAdmin || supabasePublic;
 
     if (!accessToken || !verifier) {
@@ -1399,6 +1719,12 @@ async function startServer() {
     }
 
     const user = data.user;
+    const priorConsent = USER_CONSENTS_STORE.get(user.id);
+    const accepted = termsAcceptedReq || Boolean(priorConsent?.accepted);
+    const acceptedAt = termsAcceptedReq
+      ? new Date().toISOString()
+      : priorConsent?.accepted_at;
+
     const session: ServerSessionPayload = {
       userId: user.id,
       role: 'csc_operator',
@@ -1409,8 +1735,14 @@ async function startServer() {
         (user.user_metadata?.name as string) ||
         'Gram One CSC Operator',
       operatorEmail: user.email || undefined,
+      termsAccepted: accepted,
+      termsAcceptedAt: acceptedAt,
       exp: Date.now() + SESSION_TTL_MS,
     };
+
+    if (termsAcceptedReq) {
+      recordUserConsent(session, acceptedAt);
+    }
 
     const token = signSessionToken(session);
     const loginRecord = await trackLoginRecord(req, session);
@@ -1423,6 +1755,7 @@ async function startServer() {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const mode = req.body?.mode === 'signup' ? 'signup' : 'signin';
+    const termsAcceptedReq = req.body?.termsAccepted === true;
 
     if (!email || !email.includes('@') || password.length < 6) {
       res
@@ -1466,6 +1799,12 @@ async function startServer() {
     }
 
     const user = authResult.data.user;
+    const priorConsent = USER_CONSENTS_STORE.get(user.id);
+    const accepted = termsAcceptedReq || Boolean(priorConsent?.accepted);
+    const acceptedAt = termsAcceptedReq
+      ? new Date().toISOString()
+      : priorConsent?.accepted_at;
+
     const session: ServerSessionPayload = {
       userId: user.id,
       role: 'csc_operator',
@@ -1473,8 +1812,14 @@ async function startServer() {
       identifier: user.email || email,
       operatorName: email.split('@')[0],
       operatorEmail: user.email || email,
+      termsAccepted: accepted,
+      termsAcceptedAt: acceptedAt,
       exp: Date.now() + SESSION_TTL_MS,
     };
+
+    if (termsAcceptedReq) {
+      recordUserConsent(session, acceptedAt);
+    }
 
     const token = signSessionToken(session);
     const loginRecord = await trackLoginRecord(req, session);
@@ -1521,6 +1866,162 @@ async function startServer() {
   app.post('/api/auth/logout', verifyMutationOrigin, (req, res) => {
     clearSessionCookie(req, res);
     res.json({ ok: true });
+  });
+
+  // Protected: User & Platform-wide Report/PDF Generation History (tracks Before -> After & counts)
+  app.get('/api/v1/reports/history', (req, res) => {
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
+    const stripFullReport = (r: ReportHistoryRecord) => {
+      const { full_report: _omit, role: _role, ...publicMeta } = r;
+      return publicMeta;
+    };
+
+    const userChronological = REPORT_HISTORY_LIST.filter((r) => r.user_id === session.userId);
+    const myHistory = [...userChronological].reverse().map(stripFullReport);
+    const latestReport = myHistory.length > 0 ? myHistory[0] : null;
+    const previousReport = myHistory.length > 1 ? myHistory[1] : null;
+    const myTotalDownloads = userChronological.reduce((sum, r) => sum + r.pdf_download_count, 0);
+
+    // Aggregate per-user tracker across every tracked user
+    const userMap = new Map<
+      string,
+      {
+        user_id: string;
+        user_identifier: string;
+        auth_method: 'guest' | 'google' | 'email';
+        role: 'guest' | 'csc_operator';
+        records: ReportHistoryRecord[];
+      }
+    >();
+
+    for (const rec of REPORT_HISTORY_LIST) {
+      const existing = userMap.get(rec.user_id);
+      if (existing) {
+        existing.records.push(rec);
+      } else {
+        userMap.set(rec.user_id, {
+          user_id: rec.user_id,
+          user_identifier: rec.user_identifier,
+          auth_method: rec.auth_method,
+          role: rec.role,
+          records: [rec],
+        });
+      }
+    }
+
+    const isCscOperator = session.role === 'csc_operator';
+    const allUsersTracker = Array.from(userMap.values())
+      .map((entry) => {
+        const isOwn = entry.user_id === session.userId;
+        const consent = USER_CONSENTS_STORE.get(entry.user_id);
+        const totalDownloads = entry.records.reduce((s, r) => s + r.pdf_download_count, 0);
+        const sortedAsc = [...entry.records].sort((a, b) => a.sequence_number - b.sequence_number);
+        const recentDesc = [...sortedAsc].reverse().slice(0, 6);
+        return {
+          user_id: isOwn || isCscOperator ? entry.user_id : `user_${entry.user_id.slice(-6)}`,
+          user_identifier: maskIdentifier(
+            entry.user_identifier,
+            entry.auth_method,
+            entry.user_id,
+            isOwn || isCscOperator
+          ),
+          auth_method: entry.auth_method,
+          role: entry.role,
+          total_generated: sortedAsc.length,
+          total_pdf_downloads: totalDownloads,
+          first_generated_at: sortedAsc[0]?.created_at || '',
+          latest_generated_at: sortedAsc[sortedAsc.length - 1]?.created_at || '',
+          terms_accepted: Boolean(consent?.accepted),
+          terms_accepted_at: consent?.accepted_at || null,
+          recent_reports: recentDesc.map((r) => ({
+            sequence_number: r.sequence_number,
+            audit_id: r.audit_id,
+            business_type: r.business_type,
+            district: r.district,
+            total_cost: r.total_cost,
+            pdf_url: r.pdf_url,
+            pdf_download_count: r.pdf_download_count,
+            created_at: r.created_at,
+          })),
+        };
+      })
+      .sort((a, b) => Date.parse(b.latest_generated_at) - Date.parse(a.latest_generated_at));
+
+    res.json({
+      myHistory,
+      myTotalGenerated: userChronological.length,
+      myTotalDownloads,
+      previousReport,
+      latestReport,
+      allUsersTracker,
+      totalPlatformReports: REPORT_HISTORY_LIST.length,
+      totalTrackedUsers: userMap.size,
+    });
+  });
+
+  // Protected: Fetch a specific historical report payload so users can open previous ("before") reports
+  app.get('/api/v1/reports/:auditId', (req, res) => {
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (!hasAcceptedTerms(session)) {
+      res.status(403).json({
+        error: 'Please agree to Terms & Conditions and Privacy Policy before viewing or downloading reports.',
+      });
+      return;
+    }
+
+    const auditId = String(req.params.auditId || '').trim().toUpperCase();
+    const record =
+      REPORT_HISTORY_LIST.find(
+        (r) => r.audit_id === auditId && r.user_id === session.userId
+      ) ||
+      (session.role === 'csc_operator'
+        ? REPORT_HISTORY_LIST.find((r) => r.audit_id === auditId)
+        : undefined);
+
+    if (!record || !record.full_report) {
+      res.status(404).json({ error: 'Report not found in your history.' });
+      return;
+    }
+
+    const { full_report: fullReport, ...meta } = record;
+    res.json({ record: meta, report: fullReport });
+  });
+
+  // Protected: Increment PDF download counter explicitly (e.g. client-side sample PDF export)
+  app.post('/api/v1/reports/:auditId/downloaded', verifyMutationOrigin, (req, res) => {
+    const token = extractToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (!hasAcceptedTerms(session)) {
+      res.status(403).json({ error: 'Terms & Conditions and Privacy Policy consent required.' });
+      return;
+    }
+
+    const auditId = String(req.params.auditId || '').trim().toUpperCase();
+    const record = REPORT_HISTORY_LIST.find(
+      (r) => r.audit_id === auditId && (r.user_id === session.userId || session.role === 'csc_operator')
+    );
+    if (record) {
+      record.pdf_download_count += 1;
+      saveReportHistoryToDisk();
+      res.json({ ok: true, pdf_download_count: record.pdf_download_count });
+      return;
+    }
+    res.json({ ok: true, pdf_download_count: 0 });
   });
 
   // Create SHA-256 Audit Seal + QR Code Data URI for deterministic DPR figures (Zero PII)

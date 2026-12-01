@@ -1,0 +1,2414 @@
+[
+  {
+    "id": "1229a454-7b39-4fc8-a41d-c3ad2b26691b",
+    "sequence_number": 1,
+    "user_id": "guest_739d84e5-653d-40f3-80be-f2eef78d6704",
+    "user_identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "audit_id": "GA-26091-126F622E",
+    "business_type": "Tailoring & Garment Stitching Unit",
+    "user_query": "Tailoring unit with 2 sewing machines",
+    "district": "Davangere",
+    "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+    "total_cost": "80000.00",
+    "subsidy_amount": "28000.00",
+    "bank_loan": "48000.00",
+    "dscr": "13.78",
+    "pdf_url": "/static/DPR_GA-26091-126F622E.pdf",
+    "pdf_download_count": 1,
+    "previous_audit_id": null,
+    "created_at": "2026-12-01T20:47:05.521Z",
+    "full_report": {
+      "extracted_profile": {
+        "business_type": "Tailoring & Garment Stitching Unit",
+        "district": "Davangere",
+        "capex_items": [
+          {
+            "asset_name": "Electric Sewing & Overlock Machines",
+            "cost": 41600,
+            "life_years": 7
+          },
+          {
+            "asset_name": "Cutting Table, Steam Press & Display Rack",
+            "cost": 17600,
+            "life_years": 6
+          }
+        ],
+        "preoperative": 0,
+        "working_capital": 20800,
+        "full_monthly_revenue": 33600,
+        "opex_items": {
+          "fixed_monthly": 4400,
+          "pct_of_revenue": 38
+        },
+        "revenue_ramp_pct": [
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100,
+          100,
+          100
+        ],
+        "local_market_insight": "Davangere is a major regional hub for puffed rice (Mandakki / Kadle Puri) supplied across Central Karnataka. A semi-automatic paddy roaster, grader, and packaging unit costs Rs. 5,00,000 to Rs. 12,00,000 (roaster drum, blower, sieving unit, weighing/sealing machines, working capital for paddy stock). Full-capacity monthly revenue ranges from Rs. 1,50,000 to Rs. 3,20,000. Variable raw paddy, husk/fuel, and packaging costs are 62-68% of revenue; fixed shed rent, 3-phase power, and helper wages are Rs. 15,000 to Rs. 28,000/month.",
+        "_provider": "rag_deterministic_benchmark",
+        "_model": "local_hashed_kb_v1"
+      },
+      "scheme_match": {
+        "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+        "tier": "Rural - Women",
+        "subsidy_pct": "35.00",
+        "loan_pct": "60.00",
+        "promoter_margin_pct": "5.00",
+        "requested_margin_pct": "5.00",
+        "min_required_margin_pct": "5.00",
+        "margin_adjusted_to_scheme_minimum": false,
+        "subsidy_amount": "28000.00",
+        "bank_loan_amount": "48000.00",
+        "promoter_margin_amount": "4000.00",
+        "interest_rate_pct": "11.00",
+        "tenure_months": 60,
+        "moratorium_months": 6,
+        "rationale": "New enterprise within Rs. 50L ceiling; eligible for 35% KVIC margin money subsidy under rural Women category."
+      },
+      "financial_analysis": {
+        "cashflow": {
+          "rows": [
+            {
+              "month": 1,
+              "revenue": "18480.00",
+              "opex": "11422.40",
+              "ebitda": "7057.60",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "6617.60",
+              "closing_cash": "27417.60",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 2,
+              "revenue": "20160.00",
+              "opex": "12060.80",
+              "ebitda": "8099.20",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "7659.20",
+              "closing_cash": "35076.80",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 3,
+              "revenue": "21840.00",
+              "opex": "12699.20",
+              "ebitda": "9140.80",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "8700.80",
+              "closing_cash": "43777.60",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 4,
+              "revenue": "23520.00",
+              "opex": "13337.60",
+              "ebitda": "10182.40",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "9742.40",
+              "closing_cash": "53520.00",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 5,
+              "revenue": "25200.00",
+              "opex": "13976.00",
+              "ebitda": "11224.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "10784.00",
+              "closing_cash": "64304.00",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 6,
+              "revenue": "26880.00",
+              "opex": "14614.40",
+              "ebitda": "12265.60",
+              "interest": "440.00",
+              "principal": "0.00",
+              "debt_service": "440.00",
+              "net_cash": "11825.60",
+              "closing_cash": "76129.60",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 7,
+              "revenue": "28560.00",
+              "opex": "15252.80",
+              "ebitda": "13307.20",
+              "interest": "440.00",
+              "principal": "690.95",
+              "debt_service": "1130.95",
+              "net_cash": "12176.25",
+              "closing_cash": "88305.85",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 8,
+              "revenue": "30240.00",
+              "opex": "15891.20",
+              "ebitda": "14348.80",
+              "interest": "433.67",
+              "principal": "697.28",
+              "debt_service": "1130.95",
+              "net_cash": "13217.85",
+              "closing_cash": "101523.70",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 9,
+              "revenue": "31920.00",
+              "opex": "16529.60",
+              "ebitda": "15390.40",
+              "interest": "427.27",
+              "principal": "703.68",
+              "debt_service": "1130.95",
+              "net_cash": "14259.45",
+              "closing_cash": "115783.15",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 10,
+              "revenue": "33600.00",
+              "opex": "17168.00",
+              "ebitda": "16432.00",
+              "interest": "420.82",
+              "principal": "710.13",
+              "debt_service": "1130.95",
+              "net_cash": "15301.05",
+              "closing_cash": "131084.20",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 11,
+              "revenue": "33600.00",
+              "opex": "17168.00",
+              "ebitda": "16432.00",
+              "interest": "414.31",
+              "principal": "716.64",
+              "debt_service": "1130.95",
+              "net_cash": "15301.05",
+              "closing_cash": "146385.25",
+              "depreciation": "739.68"
+            },
+            {
+              "month": 12,
+              "revenue": "33600.00",
+              "opex": "17168.00",
+              "ebitda": "16432.00",
+              "interest": "407.75",
+              "principal": "723.20",
+              "debt_service": "1130.95",
+              "net_cash": "15301.05",
+              "closing_cash": "161686.30",
+              "depreciation": "739.68"
+            }
+          ],
+          "totals": {
+            "revenue": "327600.00",
+            "opex": "177288.00",
+            "ebitda": "150312.00",
+            "interest": "5183.82",
+            "principal": "4241.88",
+            "debt_service": "9425.70",
+            "net_cash": "140886.30",
+            "depreciation": "8876.16"
+          },
+          "schedule": [
+            {
+              "month": 1,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 2,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 3,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 4,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 5,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 6,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "0.00",
+              "payment": "440.00",
+              "closing": "48000.00"
+            },
+            {
+              "month": 7,
+              "opening": "48000.00",
+              "interest": "440.00",
+              "principal": "690.95",
+              "payment": "1130.95",
+              "closing": "47309.05"
+            },
+            {
+              "month": 8,
+              "opening": "47309.05",
+              "interest": "433.67",
+              "principal": "697.28",
+              "payment": "1130.95",
+              "closing": "46611.77"
+            },
+            {
+              "month": 9,
+              "opening": "46611.77",
+              "interest": "427.27",
+              "principal": "703.68",
+              "payment": "1130.95",
+              "closing": "45908.09"
+            },
+            {
+              "month": 10,
+              "opening": "45908.09",
+              "interest": "420.82",
+              "principal": "710.13",
+              "payment": "1130.95",
+              "closing": "45197.96"
+            },
+            {
+              "month": 11,
+              "opening": "45197.96",
+              "interest": "414.31",
+              "principal": "716.64",
+              "payment": "1130.95",
+              "closing": "44481.32"
+            },
+            {
+              "month": 12,
+              "opening": "44481.32",
+              "interest": "407.75",
+              "principal": "723.20",
+              "payment": "1130.95",
+              "closing": "43758.12"
+            },
+            {
+              "month": 13,
+              "opening": "43758.12",
+              "interest": "401.12",
+              "principal": "729.83",
+              "payment": "1130.95",
+              "closing": "43028.29"
+            },
+            {
+              "month": 14,
+              "opening": "43028.29",
+              "interest": "394.43",
+              "principal": "736.52",
+              "payment": "1130.95",
+              "closing": "42291.77"
+            },
+            {
+              "month": 15,
+              "opening": "42291.77",
+              "interest": "387.67",
+              "principal": "743.28",
+              "payment": "1130.95",
+              "closing": "41548.49"
+            },
+            {
+              "month": 16,
+              "opening": "41548.49",
+              "interest": "380.86",
+              "principal": "750.09",
+              "payment": "1130.95",
+              "closing": "40798.40"
+            },
+            {
+              "month": 17,
+              "opening": "40798.40",
+              "interest": "373.99",
+              "principal": "756.96",
+              "payment": "1130.95",
+              "closing": "40041.44"
+            },
+            {
+              "month": 18,
+              "opening": "40041.44",
+              "interest": "367.05",
+              "principal": "763.90",
+              "payment": "1130.95",
+              "closing": "39277.54"
+            },
+            {
+              "month": 19,
+              "opening": "39277.54",
+              "interest": "360.04",
+              "principal": "770.91",
+              "payment": "1130.95",
+              "closing": "38506.63"
+            },
+            {
+              "month": 20,
+              "opening": "38506.63",
+              "interest": "352.98",
+              "principal": "777.97",
+              "payment": "1130.95",
+              "closing": "37728.66"
+            },
+            {
+              "month": 21,
+              "opening": "37728.66",
+              "interest": "345.85",
+              "principal": "785.10",
+              "payment": "1130.95",
+              "closing": "36943.56"
+            },
+            {
+              "month": 22,
+              "opening": "36943.56",
+              "interest": "338.65",
+              "principal": "792.30",
+              "payment": "1130.95",
+              "closing": "36151.26"
+            },
+            {
+              "month": 23,
+              "opening": "36151.26",
+              "interest": "331.39",
+              "principal": "799.56",
+              "payment": "1130.95",
+              "closing": "35351.70"
+            },
+            {
+              "month": 24,
+              "opening": "35351.70",
+              "interest": "324.06",
+              "principal": "806.89",
+              "payment": "1130.95",
+              "closing": "34544.81"
+            },
+            {
+              "month": 25,
+              "opening": "34544.81",
+              "interest": "316.66",
+              "principal": "814.29",
+              "payment": "1130.95",
+              "closing": "33730.52"
+            },
+            {
+              "month": 26,
+              "opening": "33730.52",
+              "interest": "309.20",
+              "principal": "821.75",
+              "payment": "1130.95",
+              "closing": "32908.77"
+            },
+            {
+              "month": 27,
+              "opening": "32908.77",
+              "interest": "301.66",
+              "principal": "829.29",
+              "payment": "1130.95",
+              "closing": "32079.48"
+            },
+            {
+              "month": 28,
+              "opening": "32079.48",
+              "interest": "294.06",
+              "principal": "836.89",
+              "payment": "1130.95",
+              "closing": "31242.59"
+            },
+            {
+              "month": 29,
+              "opening": "31242.59",
+              "interest": "286.39",
+              "principal": "844.56",
+              "payment": "1130.95",
+              "closing": "30398.03"
+            },
+            {
+              "month": 30,
+              "opening": "30398.03",
+              "interest": "278.65",
+              "principal": "852.30",
+              "payment": "1130.95",
+              "closing": "29545.73"
+            },
+            {
+              "month": 31,
+              "opening": "29545.73",
+              "interest": "270.84",
+              "principal": "860.11",
+              "payment": "1130.95",
+              "closing": "28685.62"
+            },
+            {
+              "month": 32,
+              "opening": "28685.62",
+              "interest": "262.95",
+              "principal": "868.00",
+              "payment": "1130.95",
+              "closing": "27817.62"
+            },
+            {
+              "month": 33,
+              "opening": "27817.62",
+              "interest": "254.99",
+              "principal": "875.96",
+              "payment": "1130.95",
+              "closing": "26941.66"
+            },
+            {
+              "month": 34,
+              "opening": "26941.66",
+              "interest": "246.97",
+              "principal": "883.98",
+              "payment": "1130.95",
+              "closing": "26057.68"
+            },
+            {
+              "month": 35,
+              "opening": "26057.68",
+              "interest": "238.86",
+              "principal": "892.09",
+              "payment": "1130.95",
+              "closing": "25165.59"
+            },
+            {
+              "month": 36,
+              "opening": "25165.59",
+              "interest": "230.68",
+              "principal": "900.27",
+              "payment": "1130.95",
+              "closing": "24265.32"
+            },
+            {
+              "month": 37,
+              "opening": "24265.32",
+              "interest": "222.43",
+              "principal": "908.52",
+              "payment": "1130.95",
+              "closing": "23356.80"
+            },
+            {
+              "month": 38,
+              "opening": "23356.80",
+              "interest": "214.10",
+              "principal": "916.85",
+              "payment": "1130.95",
+              "closing": "22439.95"
+            },
+            {
+              "month": 39,
+              "opening": "22439.95",
+              "interest": "205.70",
+              "principal": "925.25",
+              "payment": "1130.95",
+              "closing": "21514.70"
+            },
+            {
+              "month": 40,
+              "opening": "21514.70",
+              "interest": "197.22",
+              "principal": "933.73",
+              "payment": "1130.95",
+              "closing": "20580.97"
+            },
+            {
+              "month": 41,
+              "opening": "20580.97",
+              "interest": "188.66",
+              "principal": "942.29",
+              "payment": "1130.95",
+              "closing": "19638.68"
+            },
+            {
+              "month": 42,
+              "opening": "19638.68",
+              "interest": "180.02",
+              "principal": "950.93",
+              "payment": "1130.95",
+              "closing": "18687.75"
+            },
+            {
+              "month": 43,
+              "opening": "18687.75",
+              "interest": "171.30",
+              "principal": "959.65",
+              "payment": "1130.95",
+              "closing": "17728.10"
+            },
+            {
+              "month": 44,
+              "opening": "17728.10",
+              "interest": "162.51",
+              "principal": "968.44",
+              "payment": "1130.95",
+              "closing": "16759.66"
+            },
+            {
+              "month": 45,
+              "opening": "16759.66",
+              "interest": "153.63",
+              "principal": "977.32",
+              "payment": "1130.95",
+              "closing": "15782.34"
+            },
+            {
+              "month": 46,
+              "opening": "15782.34",
+              "interest": "144.67",
+              "principal": "986.28",
+              "payment": "1130.95",
+              "closing": "14796.06"
+            },
+            {
+              "month": 47,
+              "opening": "14796.06",
+              "interest": "135.63",
+              "principal": "995.32",
+              "payment": "1130.95",
+              "closing": "13800.74"
+            },
+            {
+              "month": 48,
+              "opening": "13800.74",
+              "interest": "126.51",
+              "principal": "1004.44",
+              "payment": "1130.95",
+              "closing": "12796.30"
+            },
+            {
+              "month": 49,
+              "opening": "12796.30",
+              "interest": "117.30",
+              "principal": "1013.65",
+              "payment": "1130.95",
+              "closing": "11782.65"
+            },
+            {
+              "month": 50,
+              "opening": "11782.65",
+              "interest": "108.01",
+              "principal": "1022.94",
+              "payment": "1130.95",
+              "closing": "10759.71"
+            },
+            {
+              "month": 51,
+              "opening": "10759.71",
+              "interest": "98.63",
+              "principal": "1032.32",
+              "payment": "1130.95",
+              "closing": "9727.39"
+            },
+            {
+              "month": 52,
+              "opening": "9727.39",
+              "interest": "89.17",
+              "principal": "1041.78",
+              "payment": "1130.95",
+              "closing": "8685.61"
+            },
+            {
+              "month": 53,
+              "opening": "8685.61",
+              "interest": "79.62",
+              "principal": "1051.33",
+              "payment": "1130.95",
+              "closing": "7634.28"
+            },
+            {
+              "month": 54,
+              "opening": "7634.28",
+              "interest": "69.98",
+              "principal": "1060.97",
+              "payment": "1130.95",
+              "closing": "6573.31"
+            },
+            {
+              "month": 55,
+              "opening": "6573.31",
+              "interest": "60.26",
+              "principal": "1070.69",
+              "payment": "1130.95",
+              "closing": "5502.62"
+            },
+            {
+              "month": 56,
+              "opening": "5502.62",
+              "interest": "50.44",
+              "principal": "1080.51",
+              "payment": "1130.95",
+              "closing": "4422.11"
+            },
+            {
+              "month": 57,
+              "opening": "4422.11",
+              "interest": "40.54",
+              "principal": "1090.41",
+              "payment": "1130.95",
+              "closing": "3331.70"
+            },
+            {
+              "month": 58,
+              "opening": "3331.70",
+              "interest": "30.54",
+              "principal": "1100.41",
+              "payment": "1130.95",
+              "closing": "2231.29"
+            },
+            {
+              "month": 59,
+              "opening": "2231.29",
+              "interest": "20.45",
+              "principal": "1110.50",
+              "payment": "1130.95",
+              "closing": "1120.79"
+            },
+            {
+              "month": 60,
+              "opening": "1120.79",
+              "interest": "10.27",
+              "principal": "1120.79",
+              "payment": "1131.06",
+              "closing": "0.00"
+            }
+          ],
+          "cost": {
+            "capex": "59200.00",
+            "preoperative": "0.00",
+            "working_capital": "20800.00",
+            "total_cost": "80000.00",
+            "bank_loan": "48000.00",
+            "subsidy_amount": "28000.00",
+            "promoter_margin": "4000.00"
+          }
+        },
+        "dscr": {
+          "pbt": "136252.02",
+          "tax": "20437.80",
+          "pat": "115814.22",
+          "cash_available": "129874.20",
+          "debt_service": "9425.70",
+          "dscr": "13.78"
+        },
+        "breakeven": {
+          "total_variable_opex": "124488.00",
+          "total_fixed_costs": "66859.98",
+          "contribution_margin_ratio": "0.62",
+          "breakeven_annual_revenue": "107838.68",
+          "breakeven_capacity_pct": "32.92",
+          "payback_month": 8
+        },
+        "emi": "1130.95",
+        "projection": {
+          "years": [
+            {
+              "year": 1,
+              "revenue": "327600.00",
+              "opex": "177288.00",
+              "ebitda": "150312.00",
+              "interest": "5183.82",
+              "principal": "4241.88",
+              "debt_service": "9425.70",
+              "depreciation": "8876.16",
+              "pbt": "136252.02",
+              "tax": "20437.80",
+              "pat": "115814.22",
+              "cash_available": "129874.20",
+              "dscr": "13.78"
+            },
+            {
+              "year": 2,
+              "revenue": "337428.00",
+              "opex": "186453.31",
+              "ebitda": "150974.69",
+              "interest": "4358.09",
+              "principal": "9213.31",
+              "debt_service": "13571.40",
+              "depreciation": "8876.16",
+              "pbt": "137740.44",
+              "tax": "20661.07",
+              "pat": "117079.37",
+              "cash_available": "130313.62",
+              "dscr": "9.60"
+            },
+            {
+              "year": 3,
+              "revenue": "347550.84",
+              "opex": "196127.87",
+              "ebitda": "151422.97",
+              "interest": "3291.91",
+              "principal": "10279.49",
+              "debt_service": "13571.40",
+              "depreciation": "8876.16",
+              "pbt": "139254.90",
+              "tax": "20888.24",
+              "pat": "118366.66",
+              "cash_available": "130534.73",
+              "dscr": "9.62"
+            },
+            {
+              "year": 4,
+              "revenue": "357977.37",
+              "opex": "206341.18",
+              "ebitda": "151636.19",
+              "interest": "2102.38",
+              "principal": "11469.02",
+              "debt_service": "13571.40",
+              "depreciation": "8876.16",
+              "pbt": "140657.65",
+              "tax": "21098.65",
+              "pat": "119559.00",
+              "cash_available": "130537.54",
+              "dscr": "9.62"
+            },
+            {
+              "year": 5,
+              "revenue": "368716.70",
+              "opex": "217124.56",
+              "ebitda": "151592.14",
+              "interest": "775.21",
+              "principal": "12796.30",
+              "debt_service": "13571.51",
+              "depreciation": "8876.16",
+              "pbt": "141940.77",
+              "tax": "21291.12",
+              "pat": "120649.65",
+              "cash_available": "130301.02",
+              "dscr": "9.60"
+            }
+          ],
+          "average_dscr_over_loan_life": "10.44"
+        },
+        "sensitivity": {
+          "revenue_down_10_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "294840.00",
+                "opex": "164839.20",
+                "ebitda": "130000.80",
+                "interest": "5183.82",
+                "principal": "4241.88",
+                "debt_service": "9425.70",
+                "depreciation": "8876.16",
+                "pbt": "115940.82",
+                "tax": "17391.12",
+                "pat": "98549.70",
+                "cash_available": "112609.68",
+                "dscr": "11.95"
+              },
+              {
+                "year": 2,
+                "revenue": "303685.20",
+                "opex": "173246.37",
+                "ebitda": "130438.83",
+                "interest": "4358.09",
+                "principal": "9213.31",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "117204.58",
+                "tax": "17580.69",
+                "pat": "99623.89",
+                "cash_available": "112858.14",
+                "dscr": "8.32"
+              },
+              {
+                "year": 3,
+                "revenue": "312795.76",
+                "opex": "182116.64",
+                "ebitda": "130679.12",
+                "interest": "3291.91",
+                "principal": "10279.49",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "118511.05",
+                "tax": "17776.66",
+                "pat": "100734.39",
+                "cash_available": "112902.46",
+                "dscr": "8.32"
+              },
+              {
+                "year": 4,
+                "revenue": "322179.62",
+                "opex": "191476.66",
+                "ebitda": "130702.96",
+                "interest": "2102.38",
+                "principal": "11469.02",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "119724.42",
+                "tax": "17958.66",
+                "pat": "101765.76",
+                "cash_available": "112744.30",
+                "dscr": "8.31"
+              },
+              {
+                "year": 5,
+                "revenue": "331845.03",
+                "opex": "201354.79",
+                "ebitda": "130490.24",
+                "interest": "775.21",
+                "principal": "12796.30",
+                "debt_service": "13571.51",
+                "depreciation": "8876.16",
+                "pbt": "120838.87",
+                "tax": "18125.83",
+                "pat": "102713.04",
+                "cash_available": "112364.41",
+                "dscr": "8.28"
+              }
+            ],
+            "average_dscr_over_loan_life": "9.04"
+          },
+          "revenue_down_20_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "262080.00",
+                "opex": "152390.40",
+                "ebitda": "109689.60",
+                "interest": "5183.82",
+                "principal": "4241.88",
+                "debt_service": "9425.70",
+                "depreciation": "8876.16",
+                "pbt": "95629.62",
+                "tax": "14344.44",
+                "pat": "81285.18",
+                "cash_available": "95345.16",
+                "dscr": "10.12"
+              },
+              {
+                "year": 2,
+                "revenue": "269942.40",
+                "opex": "160039.46",
+                "ebitda": "109902.94",
+                "interest": "4358.09",
+                "principal": "9213.31",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "96668.69",
+                "tax": "14500.30",
+                "pat": "82168.39",
+                "cash_available": "95402.64",
+                "dscr": "7.03"
+              },
+              {
+                "year": 3,
+                "revenue": "278040.65",
+                "opex": "168105.42",
+                "ebitda": "109935.23",
+                "interest": "3291.91",
+                "principal": "10279.49",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "97767.16",
+                "tax": "14665.07",
+                "pat": "83102.09",
+                "cash_available": "95270.16",
+                "dscr": "7.02"
+              },
+              {
+                "year": 4,
+                "revenue": "286381.90",
+                "opex": "176612.15",
+                "ebitda": "109769.75",
+                "interest": "2102.38",
+                "principal": "11469.02",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "98791.21",
+                "tax": "14818.68",
+                "pat": "83972.53",
+                "cash_available": "94951.07",
+                "dscr": "7.00"
+              },
+              {
+                "year": 5,
+                "revenue": "294973.36",
+                "opex": "185585.03",
+                "ebitda": "109388.33",
+                "interest": "775.21",
+                "principal": "12796.30",
+                "debt_service": "13571.51",
+                "depreciation": "8876.16",
+                "pbt": "99736.96",
+                "tax": "14960.54",
+                "pat": "84776.42",
+                "cash_available": "94427.79",
+                "dscr": "6.96"
+              }
+            ],
+            "average_dscr_over_loan_life": "7.63"
+          },
+          "interest_up_1_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "327600.00",
+                "opex": "177288.00",
+                "ebitda": "150312.00",
+                "interest": "5657.43",
+                "principal": "4150.89",
+                "debt_service": "9808.32",
+                "depreciation": "8876.16",
+                "pbt": "135778.41",
+                "tax": "20366.76",
+                "pat": "115411.65",
+                "cash_available": "129945.24",
+                "dscr": "13.25"
+              },
+              {
+                "year": 2,
+                "revenue": "337428.00",
+                "opex": "186453.31",
+                "ebitda": "150974.69",
+                "interest": "4773.08",
+                "principal": "9083.56",
+                "debt_service": "13856.64",
+                "depreciation": "8876.16",
+                "pbt": "137325.45",
+                "tax": "20598.82",
+                "pat": "116726.63",
+                "cash_available": "130375.87",
+                "dscr": "9.41"
+              },
+              {
+                "year": 3,
+                "revenue": "347550.84",
+                "opex": "196127.87",
+                "ebitda": "151422.97",
+                "interest": "3621.04",
+                "principal": "10235.60",
+                "debt_service": "13856.64",
+                "depreciation": "8876.16",
+                "pbt": "138925.77",
+                "tax": "20838.87",
+                "pat": "118086.90",
+                "cash_available": "130584.10",
+                "dscr": "9.42"
+              },
+              {
+                "year": 4,
+                "revenue": "357977.37",
+                "opex": "206341.18",
+                "ebitda": "151636.19",
+                "interest": "2322.91",
+                "principal": "11533.73",
+                "debt_service": "13856.64",
+                "depreciation": "8876.16",
+                "pbt": "140437.12",
+                "tax": "21065.57",
+                "pat": "119371.55",
+                "cash_available": "130570.62",
+                "dscr": "9.42"
+              },
+              {
+                "year": 5,
+                "revenue": "368716.70",
+                "opex": "217124.56",
+                "ebitda": "151592.14",
+                "interest": "860.13",
+                "principal": "12996.22",
+                "debt_service": "13856.35",
+                "depreciation": "8876.16",
+                "pbt": "141855.85",
+                "tax": "21278.38",
+                "pat": "120577.47",
+                "cash_available": "130313.76",
+                "dscr": "9.40"
+              }
+            ],
+            "average_dscr_over_loan_life": "10.18"
+          },
+          "opex_up_10_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "327600.00",
+                "opex": "195016.80",
+                "ebitda": "132583.20",
+                "interest": "5183.82",
+                "principal": "4241.88",
+                "debt_service": "9425.70",
+                "depreciation": "8876.16",
+                "pbt": "118523.22",
+                "tax": "17778.48",
+                "pat": "100744.74",
+                "cash_available": "114804.72",
+                "dscr": "12.18"
+              },
+              {
+                "year": 2,
+                "revenue": "337428.00",
+                "opex": "205098.66",
+                "ebitda": "132329.34",
+                "interest": "4358.09",
+                "principal": "9213.31",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "119095.09",
+                "tax": "17864.26",
+                "pat": "101230.83",
+                "cash_available": "114465.08",
+                "dscr": "8.43"
+              },
+              {
+                "year": 3,
+                "revenue": "347550.84",
+                "opex": "215740.71",
+                "ebitda": "131810.13",
+                "interest": "3291.91",
+                "principal": "10279.49",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "119642.06",
+                "tax": "17946.31",
+                "pat": "101695.75",
+                "cash_available": "113863.82",
+                "dscr": "8.39"
+              },
+              {
+                "year": 4,
+                "revenue": "357977.37",
+                "opex": "226975.32",
+                "ebitda": "131002.05",
+                "interest": "2102.38",
+                "principal": "11469.02",
+                "debt_service": "13571.40",
+                "depreciation": "8876.16",
+                "pbt": "120023.51",
+                "tax": "18003.53",
+                "pat": "102019.98",
+                "cash_available": "112998.52",
+                "dscr": "8.33"
+              },
+              {
+                "year": 5,
+                "revenue": "368716.70",
+                "opex": "238836.95",
+                "ebitda": "129879.75",
+                "interest": "775.21",
+                "principal": "12796.30",
+                "debt_service": "13571.51",
+                "depreciation": "8876.16",
+                "pbt": "120228.38",
+                "tax": "18034.26",
+                "pat": "102194.12",
+                "cash_available": "111845.49",
+                "dscr": "8.24"
+              }
+            ],
+            "average_dscr_over_loan_life": "9.11"
+          }
+        },
+        "flags": {
+          "dscr_below_1_25": false,
+          "negative_closing_cash": false,
+          "variable_cost_pct_at_least_100": false
+        }
+      },
+      "advisory_summary": "Your Tailoring & Garment Stitching Unit in Davangere is structured for a total project outlay of Rs. 80000.00. Under PMEGP (Prime Minister's Employment Generation Programme) (35.00% subsidy = Rs. 28000.00), your net bank term loan is Rs. 48000.00 with a monthly EMI of Rs. 1130.95. With a Year-1 DSCR of 13.78x and projected payback in month 8, the proposal meets public sector bank viability norms.",
+      "audit_council": {
+        "status": "3/3 PASS",
+        "mode": "deterministic_rule_council",
+        "auditors": {
+          "financial_viability_auditor": {
+            "model": "finance_engine_v1",
+            "verdict": "PASS",
+            "summary": "Year-1 DSCR is 13.78 (benchmark >= 1.25).",
+            "checks": [
+              "DSCR >= 1.25",
+              "Amortization zero-balance invariant verified"
+            ]
+          },
+          "policy_compliance_auditor": {
+            "model": "scheme_matcher_v1",
+            "verdict": "PASS",
+            "summary": "Matched PMEGP (Prime Minister's Employment Generation Programme) (Rural - Women) with 35.00% subsidy.",
+            "checks": [
+              "Subsidy ceiling verified",
+              "Promoter margin reconciled"
+            ]
+          },
+          "clarity_and_drift_auditor": {
+            "model": "zero_drift_verifier",
+            "verdict": "PASS",
+            "summary": "Exact Decimal totals synchronized across dashboard, PDF, and advisory.",
+            "checks": [
+              "Zero float drift",
+              "PII excluded from server payload"
+            ]
+          }
+        }
+      },
+      "audit_seal": {
+        "audit_id": "GA-26091-126F622E",
+        "sha256_fingerprint": "126f622e5212da5f4598e726eb56699187110c073c827543cd0988e1102c5d91",
+        "canonical_payload": "Davangere|Tailoring & Garment Stitching Unit|80000.00|28000.00|48000.00|13.78|PMEGP (Prime Minister's Employment Generation Programme)|3/3 PASS|2026-12-01T20:47:05Z",
+        "verify_url": "https://ais-dev-bio3ioidqhucje6qak4dhg-85388658105.asia-northeast1.run.app/api/v1/verify/GA-26091-126F622E",
+        "qr_image_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAAAklEQVR4AewaftIAAApPSURBVO3BwW0lSw5FwaPEA2jadYOm0Q2axpVGS66ykahq/Z4EI76+fzDGJRZjXGQxxkUWY1xkMcZFFmNcZDHGRRZjXOTDH5iL31SRdObiREXSmYuuIunMxU5FsmMuuopkx1ycqEg6c9FVJJ256CqSHXPRVSQnzMVvqkh2FmNcZDHGRRZjXOTDoYrkTebiv1SRdOZix1x0FUlnLnYqkh1z0ZmLHXPRVSQ75mLHXOxUJDsVyZvMxYnFGBdZjHGRxRgX+fCQuThRkTxRkbzJXHQVyQlzccJcnKhITpiLriJ5oiJ5wlycqEieWIxxkcUYF1mMcZEP/7iKpDMXT5iLriLpzMVORbJjLrqKZMdc7JiLJ8xFV5HsmIvOXHQVyb9sMcZFFmNcZDHGRT7848xFV5HsmIsnKpLOXHTmYqciOVGR7JiLriJ5wlycqEj+nyzGuMhijIssxrjIh4cqkr+pIjlRkZwwF11F0lUknbnoKpLOXHQVSWcuuorkCXPRVSSduThRkbypIvlNizEushjjIosxLvLhkLn4Teaiq0g6c9FVJJ256CqSE+aiq0g6c9FVJJ256CqSzlx0FcnfVJF05mLHXHQVyY65+C8txrjIYoyLLMa4yNf3D/6PmYs3VSQnzEVXkZwwF11F0pmLnYrkTeaiq0j+nyzGuMhijIssxrjIhz8wF11FsmMu/mUVSWcuTpiLriLpzEVXkbypIunMxRMVyQlz0VUkO+aiq0g6c3GiItlZjHGRxRgXWYxxkQ9/UJE8UZF05qKrSHbMRVeR7JiLHXPRVSSduegqkq4iecJcdBVJZy66iqQzF11F0pmLriLZMRcnKpLOXOxUJDsVyZsWY1xkMcZFFmNc5MMfmIuuItmpSDpz0VUknbnoKpIdc9FVJF1FsmMuOnPxhLnoKpJ/mbnoKpIT5qKrSDpz0ZmLriLpzEVXkXTmoqtIdhZjXGQxxkUWY1zk6/sHB8xFV5F05qKrSE6Yi64i6czFiYrkhLnYqUg6c9FVJCfMxYmKpDMXXUWyYy6eqEh2zMWJiuRNizEushjjIosxLvLhD8zFjrl4wlw8UZF05qIzFycqks5cdOaiq0hOmIuuIjlhLrqKpDMXOxXJm8xFV5E8YS66iuTEYoyLLMa4yGKMi3x9/+CAuThRkZwwFzsVyY656CqSzlw8UZF05uJERfKbzEVXkXTmoqtInjAXb6pITizGuMhijIssxrjIh0MVyQlzcaIiOWEuuorkiYqkMxeduXiTuXhTRbJjLnbMRVeRdOZipyI5YS66iuSJxRgXWYxxkcUYF/nwB+aiq0g6c9FVJDsVyQlzccJcdBXJCXPRVSQ75qKrSDpz0ZmLnYqkMxcnzMVORdKZiycqks5cvMlcdBXJzmKMiyzGuMhijIt8+IOKpDMXXUXSmYsT5qKrSN5kLrqK5Alz0VUkJyqSzlx05qKrSJ4wF5256CqSzlx05uJERfJfWoxxkcUYF1mMcZEPf2AuuorkTRXJExXJCXPRVSRvMhc75uIJc9FVJDsVSWcufpO5OFGRdBXJicUYF1mMcZHFGBf5cMhcnKhIdsxFV5F0FcmOuegqkt9kLrqKpDMXXUWyYy46c/GEuegqks5cdBVJZy52zMUTFcmOuegqkp3FGBdZjHGRxRgX+fr+wYa52KlIdsxFV5HsmIuuInmTuegqkh1z0VUkT5iLriLZMRddRdKZi52K5E3moqtIdsxFV5HsmIuuIjmxGOMiizEushjjIh8eMhddRXLCXJwwF09UJCcqkh1z0VUkb6pIOnPRVSRPmIsTFUlnLnYqks5c7FQknbnoKpKdxRgXWYxxkcUYF/n6/sEBc7FTkfyXzMVORfI3mYuuItkxF11FcsJcdBVJZy7eVJHsmIuuIunMxU5F8sRijIssxrjIYoyLfH3/4C8yF09UJJ256CqSzlx0FUlnLnYqkh1z8URFsmMuTlQknbl4oiLZMRdPVCSduegqkicWY1xkMcZFFmNc5MMfmIsTFUlXkXTmoqtInjAX/6WKpDMXXUXyREVyoiLZMRddRdKZi64i6SqSJ8zFjrnoKpITizEushjjIosxLvLhUEWyYy66imTHXOxUJF1FsmMuTlQknbnYqUhOmIuuIjlhLrqKpDMXXUXSmYuuItmpSDpz0VUkJ8xFV5F05qKrSDpz0VUkO4sxLrIY4yKLMS7y4ZC56CqSHXPRVSRPmIuuItkxF11F8iZz0VUkO+aiq0h2KpLOXOyYix1z0VUkbzIXXUXyREVyYjHGRRZjXGQxxkW+vn+wYS52KpInzMXfVJF05mKnIunMxd9UkeyYiycqkh1z8aaKpDMXOxXJmxZjXGQxxkUWY1zk6/sHD5iLnYrkTeaiq0g6c/FERXLCXOxUJDvm4omK5AlzsVORdOZipyLZMRc7FUlnLrqKZGcxxkUWY1xkMcZFPhwyF11FcsJc7FQkv6ki6czFiYqkMxeduXhTRfKmiqQzFycqkicqkjctxrjIYoyLLMa4yIc/MBddRdKZiycqks5cvKkieaIiOVGRdOaiq0h2zMUJc9FVJJ256CqSzlycqEh2zMVORdKZizctxrjIYoyLLMa4yIdD5mKnIjlhLn6TudipSDpz0VUkT5iLExXJCXPRVSSduegqks5c7JiLriLpKpLOXHTmoqtI3rQY4yKLMS6yGOMiX98/2DAXT1QkbzIXXUXSmYsTFckJc7FTkeyYi64i2TEXXUXSmYuuItkxFzsVyQlzcaIi6cxFV5F05qKrSHYWY1xkMcZFFmNc5MNDFUlnLjpz0VUknbnYqUi6iqQzF11F0pmLE+biREWyYy7+S+ZipyLZMRdvMhc75qKrSE4sxrjIYoyLLMa4yNf3D/5h5qKrSDpz0VUkf5O52KlInjAXXUXSmYsTFcmOuegqks5cdBXJCXPxREVyYjHGRRZjXGQxxkU+/IG5+E0VyY65eJO56CqSnYrkhLnYqUi6iqQzFzsVyQlzsWMuTpiLriLZqUg6c9FVJE8sxrjIYoyLLMa4yIdDFcmbzMWJiuQJc9FVJE+Yi52K5IS5+H9SkZwwFyfMRVeR7CzGuMhijIssxrjIh4fMxYmK5E3m4kRF0pmLnYqkMxddRdKZi85c/E3m4k0VSWcuOnPxpoqkMxddRXJiMcZFFmNcZDHGRT5cpiJ5oiLZqUg6c7FTkXTm4omKZMdcdBXJjrnozEVXkZwwF11F0pmLzlx0FUlnLrqKZGcxxkUWY1xkMcZFPvzjKpIT5uI3VSR/U0XSmYsnzMUT5qKrSHbMxQlz8cRijIssxrjIYoyLfHioIvlN5uJERdKZix1z0VUkO+aiq0h2KpInKpIdc7FTkTxRkXTmoqtIOnOxU5HsmIsTizEushjjIosxLvLhkLn4Teaiq0g6c9FVJJ256CqSE+ZipyLpzMVORdKZi64i6czFTkXyhLk4UZF0FcmJiqQzF11F0lUkJxZjXGQxxkUWY1zk6/sHY1xiMcZFFmNcZDHGRRZjXGQxxkUWY1xkMcZF/geZrYlpy1LMVQAAAABJRU5ErkJggg==",
+        "timestamp_utc": "2026-12-01T20:47:05Z",
+        "district": "Davangere",
+        "business_type": "Tailoring & Garment Stitching Unit",
+        "total_cost": "80000.00",
+        "subsidy_amount": "28000.00",
+        "bank_loan": "48000.00",
+        "dscr": "13.78",
+        "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+        "audit_status": "3/3 PASS"
+      },
+      "pdf_url": "/static/DPR_GA-26091-126F622E.pdf"
+    }
+  },
+  {
+    "id": "41bb25f5-9f7f-4c9b-9ad6-19d485bbc59d",
+    "sequence_number": 2,
+    "user_id": "guest_739d84e5-653d-40f3-80be-f2eef78d6704",
+    "user_identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "audit_id": "GA-26091-CF1234F7",
+    "business_type": "Dairy Farming & Milk Supply Unit",
+    "user_query": "Dairy farming unit with 2 high-yield cows",
+    "district": "Harihar",
+    "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+    "total_cost": "150000.00",
+    "subsidy_amount": "52500.00",
+    "bank_loan": "90000.00",
+    "dscr": "7.58",
+    "pdf_url": "/static/DPR_GA-26091-CF1234F7.pdf",
+    "pdf_download_count": 0,
+    "previous_audit_id": "GA-26091-126F622E",
+    "created_at": "2026-12-01T20:47:06.308Z",
+    "full_report": {
+      "extracted_profile": {
+        "business_type": "Dairy Farming & Milk Supply Unit",
+        "district": "Harihar",
+        "capex_items": [
+          {
+            "asset_name": "High-Yield Milch Animals & Shed Upgrade",
+            "cost": 87000,
+            "life_years": 7
+          },
+          {
+            "asset_name": "Chaff Cutter, Milk Cans & Cooling Unit",
+            "cost": 27000,
+            "life_years": 8
+          }
+        ],
+        "preoperative": 0,
+        "working_capital": 36000,
+        "full_monthly_revenue": 48000,
+        "opex_items": {
+          "fixed_monthly": 6750,
+          "pct_of_revenue": 50
+        },
+        "revenue_ramp_pct": [
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100,
+          100,
+          100
+        ],
+        "local_market_insight": "Davangere district has strong cooperative milk procurement via Shimul/KMF routes across Harihar, Honnali, Channagiri, Nyamati, and Jagalur taluks. A 4-to-6 crossbred cow/buffalo mini-dairy or milk chilling unit typically costs Rs. 3,00,000 to Rs. 8,00,000 (animal shed, milking machine/chiller, chaff cutter, initial working capital for fodder). Typical yield: 12-16 litres/animal/day at KMF procurement price Rs. 34-38/litre plus Rs. 5/litre Karnataka Ksheera Bhagya state incentive. Gross monthly revenue at full capacity: Rs. 65,000 to Rs. 1,35,000; variable feed & veterinary cost 48-55% of revenue; fixed labour/power/rent Rs. 6,000 to Rs. 12,000/month.",
+        "_provider": "rag_deterministic_benchmark",
+        "_model": "local_hashed_kb_v1"
+      },
+      "scheme_match": {
+        "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+        "tier": "Rural - Women",
+        "subsidy_pct": "35.00",
+        "loan_pct": "60.00",
+        "promoter_margin_pct": "5.00",
+        "requested_margin_pct": "5.00",
+        "min_required_margin_pct": "5.00",
+        "margin_adjusted_to_scheme_minimum": false,
+        "subsidy_amount": "52500.00",
+        "bank_loan_amount": "90000.00",
+        "promoter_margin_amount": "7500.00",
+        "interest_rate_pct": "11.00",
+        "tenure_months": 60,
+        "moratorium_months": 6,
+        "rationale": "New enterprise within Rs. 50L ceiling; eligible for 35% KVIC margin money subsidy under rural Women category."
+      },
+      "financial_analysis": {
+        "cashflow": {
+          "rows": [
+            {
+              "month": 1,
+              "revenue": "26400.00",
+              "opex": "19950.00",
+              "ebitda": "6450.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "5625.00",
+              "closing_cash": "41625.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 2,
+              "revenue": "28800.00",
+              "opex": "21150.00",
+              "ebitda": "7650.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "6825.00",
+              "closing_cash": "48450.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 3,
+              "revenue": "31200.00",
+              "opex": "22350.00",
+              "ebitda": "8850.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "8025.00",
+              "closing_cash": "56475.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 4,
+              "revenue": "33600.00",
+              "opex": "23550.00",
+              "ebitda": "10050.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "9225.00",
+              "closing_cash": "65700.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 5,
+              "revenue": "36000.00",
+              "opex": "24750.00",
+              "ebitda": "11250.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "10425.00",
+              "closing_cash": "76125.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 6,
+              "revenue": "38400.00",
+              "opex": "25950.00",
+              "ebitda": "12450.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "debt_service": "825.00",
+              "net_cash": "11625.00",
+              "closing_cash": "87750.00",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 7,
+              "revenue": "40800.00",
+              "opex": "27150.00",
+              "ebitda": "13650.00",
+              "interest": "825.00",
+              "principal": "1295.53",
+              "debt_service": "2120.53",
+              "net_cash": "11529.47",
+              "closing_cash": "99279.47",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 8,
+              "revenue": "43200.00",
+              "opex": "28350.00",
+              "ebitda": "14850.00",
+              "interest": "813.12",
+              "principal": "1307.41",
+              "debt_service": "2120.53",
+              "net_cash": "12729.47",
+              "closing_cash": "112008.94",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 9,
+              "revenue": "45600.00",
+              "opex": "29550.00",
+              "ebitda": "16050.00",
+              "interest": "801.14",
+              "principal": "1319.39",
+              "debt_service": "2120.53",
+              "net_cash": "13929.47",
+              "closing_cash": "125938.41",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 10,
+              "revenue": "48000.00",
+              "opex": "30750.00",
+              "ebitda": "17250.00",
+              "interest": "789.05",
+              "principal": "1331.48",
+              "debt_service": "2120.53",
+              "net_cash": "15129.47",
+              "closing_cash": "141067.88",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 11,
+              "revenue": "48000.00",
+              "opex": "30750.00",
+              "ebitda": "17250.00",
+              "interest": "776.84",
+              "principal": "1343.69",
+              "debt_service": "2120.53",
+              "net_cash": "15129.47",
+              "closing_cash": "156197.35",
+              "depreciation": "1316.96"
+            },
+            {
+              "month": 12,
+              "revenue": "48000.00",
+              "opex": "30750.00",
+              "ebitda": "17250.00",
+              "interest": "764.52",
+              "principal": "1356.01",
+              "debt_service": "2120.53",
+              "net_cash": "15129.47",
+              "closing_cash": "171326.82",
+              "depreciation": "1316.96"
+            }
+          ],
+          "totals": {
+            "revenue": "468000.00",
+            "opex": "315000.00",
+            "ebitda": "153000.00",
+            "interest": "9719.67",
+            "principal": "7953.51",
+            "debt_service": "17673.18",
+            "net_cash": "135326.82",
+            "depreciation": "15803.52"
+          },
+          "schedule": [
+            {
+              "month": 1,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 2,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 3,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 4,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 5,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 6,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "0.00",
+              "payment": "825.00",
+              "closing": "90000.00"
+            },
+            {
+              "month": 7,
+              "opening": "90000.00",
+              "interest": "825.00",
+              "principal": "1295.53",
+              "payment": "2120.53",
+              "closing": "88704.47"
+            },
+            {
+              "month": 8,
+              "opening": "88704.47",
+              "interest": "813.12",
+              "principal": "1307.41",
+              "payment": "2120.53",
+              "closing": "87397.06"
+            },
+            {
+              "month": 9,
+              "opening": "87397.06",
+              "interest": "801.14",
+              "principal": "1319.39",
+              "payment": "2120.53",
+              "closing": "86077.67"
+            },
+            {
+              "month": 10,
+              "opening": "86077.67",
+              "interest": "789.05",
+              "principal": "1331.48",
+              "payment": "2120.53",
+              "closing": "84746.19"
+            },
+            {
+              "month": 11,
+              "opening": "84746.19",
+              "interest": "776.84",
+              "principal": "1343.69",
+              "payment": "2120.53",
+              "closing": "83402.50"
+            },
+            {
+              "month": 12,
+              "opening": "83402.50",
+              "interest": "764.52",
+              "principal": "1356.01",
+              "payment": "2120.53",
+              "closing": "82046.49"
+            },
+            {
+              "month": 13,
+              "opening": "82046.49",
+              "interest": "752.09",
+              "principal": "1368.44",
+              "payment": "2120.53",
+              "closing": "80678.05"
+            },
+            {
+              "month": 14,
+              "opening": "80678.05",
+              "interest": "739.55",
+              "principal": "1380.98",
+              "payment": "2120.53",
+              "closing": "79297.07"
+            },
+            {
+              "month": 15,
+              "opening": "79297.07",
+              "interest": "726.89",
+              "principal": "1393.64",
+              "payment": "2120.53",
+              "closing": "77903.43"
+            },
+            {
+              "month": 16,
+              "opening": "77903.43",
+              "interest": "714.11",
+              "principal": "1406.42",
+              "payment": "2120.53",
+              "closing": "76497.01"
+            },
+            {
+              "month": 17,
+              "opening": "76497.01",
+              "interest": "701.22",
+              "principal": "1419.31",
+              "payment": "2120.53",
+              "closing": "75077.70"
+            },
+            {
+              "month": 18,
+              "opening": "75077.70",
+              "interest": "688.21",
+              "principal": "1432.32",
+              "payment": "2120.53",
+              "closing": "73645.38"
+            },
+            {
+              "month": 19,
+              "opening": "73645.38",
+              "interest": "675.08",
+              "principal": "1445.45",
+              "payment": "2120.53",
+              "closing": "72199.93"
+            },
+            {
+              "month": 20,
+              "opening": "72199.93",
+              "interest": "661.83",
+              "principal": "1458.70",
+              "payment": "2120.53",
+              "closing": "70741.23"
+            },
+            {
+              "month": 21,
+              "opening": "70741.23",
+              "interest": "648.46",
+              "principal": "1472.07",
+              "payment": "2120.53",
+              "closing": "69269.16"
+            },
+            {
+              "month": 22,
+              "opening": "69269.16",
+              "interest": "634.97",
+              "principal": "1485.56",
+              "payment": "2120.53",
+              "closing": "67783.60"
+            },
+            {
+              "month": 23,
+              "opening": "67783.60",
+              "interest": "621.35",
+              "principal": "1499.18",
+              "payment": "2120.53",
+              "closing": "66284.42"
+            },
+            {
+              "month": 24,
+              "opening": "66284.42",
+              "interest": "607.61",
+              "principal": "1512.92",
+              "payment": "2120.53",
+              "closing": "64771.50"
+            },
+            {
+              "month": 25,
+              "opening": "64771.50",
+              "interest": "593.74",
+              "principal": "1526.79",
+              "payment": "2120.53",
+              "closing": "63244.71"
+            },
+            {
+              "month": 26,
+              "opening": "63244.71",
+              "interest": "579.74",
+              "principal": "1540.79",
+              "payment": "2120.53",
+              "closing": "61703.92"
+            },
+            {
+              "month": 27,
+              "opening": "61703.92",
+              "interest": "565.62",
+              "principal": "1554.91",
+              "payment": "2120.53",
+              "closing": "60149.01"
+            },
+            {
+              "month": 28,
+              "opening": "60149.01",
+              "interest": "551.37",
+              "principal": "1569.16",
+              "payment": "2120.53",
+              "closing": "58579.85"
+            },
+            {
+              "month": 29,
+              "opening": "58579.85",
+              "interest": "536.98",
+              "principal": "1583.55",
+              "payment": "2120.53",
+              "closing": "56996.30"
+            },
+            {
+              "month": 30,
+              "opening": "56996.30",
+              "interest": "522.47",
+              "principal": "1598.06",
+              "payment": "2120.53",
+              "closing": "55398.24"
+            },
+            {
+              "month": 31,
+              "opening": "55398.24",
+              "interest": "507.82",
+              "principal": "1612.71",
+              "payment": "2120.53",
+              "closing": "53785.53"
+            },
+            {
+              "month": 32,
+              "opening": "53785.53",
+              "interest": "493.03",
+              "principal": "1627.50",
+              "payment": "2120.53",
+              "closing": "52158.03"
+            },
+            {
+              "month": 33,
+              "opening": "52158.03",
+              "interest": "478.12",
+              "principal": "1642.41",
+              "payment": "2120.53",
+              "closing": "50515.62"
+            },
+            {
+              "month": 34,
+              "opening": "50515.62",
+              "interest": "463.06",
+              "principal": "1657.47",
+              "payment": "2120.53",
+              "closing": "48858.15"
+            },
+            {
+              "month": 35,
+              "opening": "48858.15",
+              "interest": "447.87",
+              "principal": "1672.66",
+              "payment": "2120.53",
+              "closing": "47185.49"
+            },
+            {
+              "month": 36,
+              "opening": "47185.49",
+              "interest": "432.53",
+              "principal": "1688.00",
+              "payment": "2120.53",
+              "closing": "45497.49"
+            },
+            {
+              "month": 37,
+              "opening": "45497.49",
+              "interest": "417.06",
+              "principal": "1703.47",
+              "payment": "2120.53",
+              "closing": "43794.02"
+            },
+            {
+              "month": 38,
+              "opening": "43794.02",
+              "interest": "401.45",
+              "principal": "1719.08",
+              "payment": "2120.53",
+              "closing": "42074.94"
+            },
+            {
+              "month": 39,
+              "opening": "42074.94",
+              "interest": "385.69",
+              "principal": "1734.84",
+              "payment": "2120.53",
+              "closing": "40340.10"
+            },
+            {
+              "month": 40,
+              "opening": "40340.10",
+              "interest": "369.78",
+              "principal": "1750.75",
+              "payment": "2120.53",
+              "closing": "38589.35"
+            },
+            {
+              "month": 41,
+              "opening": "38589.35",
+              "interest": "353.74",
+              "principal": "1766.79",
+              "payment": "2120.53",
+              "closing": "36822.56"
+            },
+            {
+              "month": 42,
+              "opening": "36822.56",
+              "interest": "337.54",
+              "principal": "1782.99",
+              "payment": "2120.53",
+              "closing": "35039.57"
+            },
+            {
+              "month": 43,
+              "opening": "35039.57",
+              "interest": "321.20",
+              "principal": "1799.33",
+              "payment": "2120.53",
+              "closing": "33240.24"
+            },
+            {
+              "month": 44,
+              "opening": "33240.24",
+              "interest": "304.70",
+              "principal": "1815.83",
+              "payment": "2120.53",
+              "closing": "31424.41"
+            },
+            {
+              "month": 45,
+              "opening": "31424.41",
+              "interest": "288.06",
+              "principal": "1832.47",
+              "payment": "2120.53",
+              "closing": "29591.94"
+            },
+            {
+              "month": 46,
+              "opening": "29591.94",
+              "interest": "271.26",
+              "principal": "1849.27",
+              "payment": "2120.53",
+              "closing": "27742.67"
+            },
+            {
+              "month": 47,
+              "opening": "27742.67",
+              "interest": "254.31",
+              "principal": "1866.22",
+              "payment": "2120.53",
+              "closing": "25876.45"
+            },
+            {
+              "month": 48,
+              "opening": "25876.45",
+              "interest": "237.20",
+              "principal": "1883.33",
+              "payment": "2120.53",
+              "closing": "23993.12"
+            },
+            {
+              "month": 49,
+              "opening": "23993.12",
+              "interest": "219.94",
+              "principal": "1900.59",
+              "payment": "2120.53",
+              "closing": "22092.53"
+            },
+            {
+              "month": 50,
+              "opening": "22092.53",
+              "interest": "202.51",
+              "principal": "1918.02",
+              "payment": "2120.53",
+              "closing": "20174.51"
+            },
+            {
+              "month": 51,
+              "opening": "20174.51",
+              "interest": "184.93",
+              "principal": "1935.60",
+              "payment": "2120.53",
+              "closing": "18238.91"
+            },
+            {
+              "month": 52,
+              "opening": "18238.91",
+              "interest": "167.19",
+              "principal": "1953.34",
+              "payment": "2120.53",
+              "closing": "16285.57"
+            },
+            {
+              "month": 53,
+              "opening": "16285.57",
+              "interest": "149.28",
+              "principal": "1971.25",
+              "payment": "2120.53",
+              "closing": "14314.32"
+            },
+            {
+              "month": 54,
+              "opening": "14314.32",
+              "interest": "131.21",
+              "principal": "1989.32",
+              "payment": "2120.53",
+              "closing": "12325.00"
+            },
+            {
+              "month": 55,
+              "opening": "12325.00",
+              "interest": "112.98",
+              "principal": "2007.55",
+              "payment": "2120.53",
+              "closing": "10317.45"
+            },
+            {
+              "month": 56,
+              "opening": "10317.45",
+              "interest": "94.58",
+              "principal": "2025.95",
+              "payment": "2120.53",
+              "closing": "8291.50"
+            },
+            {
+              "month": 57,
+              "opening": "8291.50",
+              "interest": "76.01",
+              "principal": "2044.52",
+              "payment": "2120.53",
+              "closing": "6246.98"
+            },
+            {
+              "month": 58,
+              "opening": "6246.98",
+              "interest": "57.26",
+              "principal": "2063.27",
+              "payment": "2120.53",
+              "closing": "4183.71"
+            },
+            {
+              "month": 59,
+              "opening": "4183.71",
+              "interest": "38.35",
+              "principal": "2082.18",
+              "payment": "2120.53",
+              "closing": "2101.53"
+            },
+            {
+              "month": 60,
+              "opening": "2101.53",
+              "interest": "19.26",
+              "principal": "2101.53",
+              "payment": "2120.79",
+              "closing": "0.00"
+            }
+          ],
+          "cost": {
+            "capex": "114000.00",
+            "preoperative": "0.00",
+            "working_capital": "36000.00",
+            "total_cost": "150000.00",
+            "bank_loan": "90000.00",
+            "subsidy_amount": "52500.00",
+            "promoter_margin": "7500.00"
+          }
+        },
+        "dscr": {
+          "pbt": "127476.81",
+          "tax": "19121.52",
+          "pat": "108355.29",
+          "cash_available": "133878.48",
+          "debt_service": "17673.18",
+          "dscr": "7.58"
+        },
+        "breakeven": {
+          "total_variable_opex": "234000.00",
+          "total_fixed_costs": "106523.19",
+          "contribution_margin_ratio": "0.50",
+          "breakeven_annual_revenue": "213046.38",
+          "breakeven_capacity_pct": "45.52",
+          "payback_month": 12
+        },
+        "emi": "2120.53",
+        "projection": {
+          "years": [
+            {
+              "year": 1,
+              "revenue": "468000.00",
+              "opex": "315000.00",
+              "ebitda": "153000.00",
+              "interest": "9719.67",
+              "principal": "7953.51",
+              "debt_service": "17673.18",
+              "depreciation": "15803.52",
+              "pbt": "127476.81",
+              "tax": "19121.52",
+              "pat": "108355.29",
+              "cash_available": "133878.48",
+              "dscr": "7.58"
+            },
+            {
+              "year": 2,
+              "revenue": "482040.00",
+              "opex": "331680.60",
+              "ebitda": "150359.40",
+              "interest": "8171.37",
+              "principal": "17274.99",
+              "debt_service": "25446.36",
+              "depreciation": "15803.52",
+              "pbt": "126384.51",
+              "tax": "18957.68",
+              "pat": "107426.83",
+              "cash_available": "131401.72",
+              "dscr": "5.16"
+            },
+            {
+              "year": 3,
+              "revenue": "496501.20",
+              "opex": "349302.03",
+              "ebitda": "147199.17",
+              "interest": "6172.35",
+              "principal": "19274.01",
+              "debt_service": "25446.36",
+              "depreciation": "15803.52",
+              "pbt": "125223.30",
+              "tax": "18783.50",
+              "pat": "106439.80",
+              "cash_available": "128415.67",
+              "dscr": "5.05"
+            },
+            {
+              "year": 4,
+              "revenue": "511396.25",
+              "opex": "367919.17",
+              "ebitda": "143477.08",
+              "interest": "3941.99",
+              "principal": "21504.37",
+              "debt_service": "25446.36",
+              "depreciation": "15803.52",
+              "pbt": "123731.57",
+              "tax": "18559.74",
+              "pat": "105171.83",
+              "cash_available": "124917.34",
+              "dscr": "4.91"
+            },
+            {
+              "year": 5,
+              "revenue": "526738.11",
+              "opex": "387590.35",
+              "ebitda": "139147.76",
+              "interest": "1453.50",
+              "principal": "23993.12",
+              "debt_service": "25446.62",
+              "depreciation": "15803.52",
+              "pbt": "121890.74",
+              "tax": "18283.61",
+              "pat": "103607.13",
+              "cash_available": "120864.15",
+              "dscr": "4.75"
+            }
+          ],
+          "average_dscr_over_loan_life": "5.49"
+        },
+        "sensitivity": {
+          "revenue_down_10_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "421200.00",
+                "opex": "291600.00",
+                "ebitda": "129600.00",
+                "interest": "9719.67",
+                "principal": "7953.51",
+                "debt_service": "17673.18",
+                "depreciation": "15803.52",
+                "pbt": "104076.81",
+                "tax": "15611.52",
+                "pat": "88465.29",
+                "cash_available": "113988.48",
+                "dscr": "6.45"
+              },
+              {
+                "year": 2,
+                "revenue": "433836.00",
+                "opex": "306855.54",
+                "ebitda": "126980.46",
+                "interest": "8171.37",
+                "principal": "17274.99",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "103005.57",
+                "tax": "15450.84",
+                "pat": "87554.73",
+                "cash_available": "111529.62",
+                "dscr": "4.38"
+              },
+              {
+                "year": 3,
+                "revenue": "446851.08",
+                "opex": "322965.11",
+                "ebitda": "123885.97",
+                "interest": "6172.35",
+                "principal": "19274.01",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "101910.10",
+                "tax": "15286.52",
+                "pat": "86623.58",
+                "cash_available": "108599.45",
+                "dscr": "4.27"
+              },
+              {
+                "year": 4,
+                "revenue": "460256.62",
+                "opex": "339978.34",
+                "ebitda": "120278.28",
+                "interest": "3941.99",
+                "principal": "21504.37",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "100532.77",
+                "tax": "15079.92",
+                "pat": "85452.85",
+                "cash_available": "105198.36",
+                "dscr": "4.13"
+              },
+              {
+                "year": 5,
+                "revenue": "474064.31",
+                "opex": "357947.93",
+                "ebitda": "116116.38",
+                "interest": "1453.50",
+                "principal": "23993.12",
+                "debt_service": "25446.62",
+                "depreciation": "15803.52",
+                "pbt": "98859.36",
+                "tax": "14828.90",
+                "pat": "84030.46",
+                "cash_available": "101287.48",
+                "dscr": "3.98"
+              }
+            ],
+            "average_dscr_over_loan_life": "4.64"
+          },
+          "revenue_down_20_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "374400.00",
+                "opex": "268200.00",
+                "ebitda": "106200.00",
+                "interest": "9719.67",
+                "principal": "7953.51",
+                "debt_service": "17673.18",
+                "depreciation": "15803.52",
+                "pbt": "80676.81",
+                "tax": "12101.52",
+                "pat": "68575.29",
+                "cash_available": "94098.48",
+                "dscr": "5.32"
+              },
+              {
+                "year": 2,
+                "revenue": "385632.00",
+                "opex": "282030.48",
+                "ebitda": "103601.52",
+                "interest": "8171.37",
+                "principal": "17274.99",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "79626.63",
+                "tax": "11943.99",
+                "pat": "67682.64",
+                "cash_available": "91657.53",
+                "dscr": "3.60"
+              },
+              {
+                "year": 3,
+                "revenue": "397200.96",
+                "opex": "296628.22",
+                "ebitda": "100572.74",
+                "interest": "6172.35",
+                "principal": "19274.01",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "78596.87",
+                "tax": "11789.53",
+                "pat": "66807.34",
+                "cash_available": "88783.21",
+                "dscr": "3.49"
+              },
+              {
+                "year": 4,
+                "revenue": "409117.00",
+                "opex": "312037.51",
+                "ebitda": "97079.49",
+                "interest": "3941.99",
+                "principal": "21504.37",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "77333.98",
+                "tax": "11600.10",
+                "pat": "65733.88",
+                "cash_available": "85479.39",
+                "dscr": "3.36"
+              },
+              {
+                "year": 5,
+                "revenue": "421390.50",
+                "opex": "328305.53",
+                "ebitda": "93084.97",
+                "interest": "1453.50",
+                "principal": "23993.12",
+                "debt_service": "25446.62",
+                "depreciation": "15803.52",
+                "pbt": "75827.95",
+                "tax": "11374.19",
+                "pat": "64453.76",
+                "cash_available": "81710.78",
+                "dscr": "3.21"
+              }
+            ],
+            "average_dscr_over_loan_life": "3.80"
+          },
+          "interest_up_1_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "468000.00",
+                "opex": "315000.00",
+                "ebitda": "153000.00",
+                "interest": "10607.69",
+                "principal": "7782.85",
+                "debt_service": "18390.54",
+                "depreciation": "15803.52",
+                "pbt": "126588.79",
+                "tax": "18988.32",
+                "pat": "107600.47",
+                "cash_available": "134011.68",
+                "dscr": "7.29"
+              },
+              {
+                "year": 2,
+                "revenue": "482040.00",
+                "opex": "331680.60",
+                "ebitda": "150359.40",
+                "interest": "8949.50",
+                "principal": "17031.58",
+                "debt_service": "25981.08",
+                "depreciation": "15803.52",
+                "pbt": "125606.38",
+                "tax": "18840.96",
+                "pat": "106765.42",
+                "cash_available": "131518.44",
+                "dscr": "5.06"
+              },
+              {
+                "year": 3,
+                "revenue": "496501.20",
+                "opex": "349302.03",
+                "ebitda": "147199.17",
+                "interest": "6789.48",
+                "principal": "19191.60",
+                "debt_service": "25981.08",
+                "depreciation": "15803.52",
+                "pbt": "124606.17",
+                "tax": "18690.93",
+                "pat": "105915.24",
+                "cash_available": "128508.24",
+                "dscr": "4.95"
+              },
+              {
+                "year": 4,
+                "revenue": "511396.25",
+                "opex": "367919.17",
+                "ebitda": "143477.08",
+                "interest": "4355.51",
+                "principal": "21625.57",
+                "debt_service": "25981.08",
+                "depreciation": "15803.52",
+                "pbt": "123318.05",
+                "tax": "18497.71",
+                "pat": "104820.34",
+                "cash_available": "124979.37",
+                "dscr": "4.81"
+              },
+              {
+                "year": 5,
+                "revenue": "526738.11",
+                "opex": "387590.35",
+                "ebitda": "139147.76",
+                "interest": "1612.83",
+                "principal": "24368.40",
+                "debt_service": "25981.23",
+                "depreciation": "15803.52",
+                "pbt": "121731.41",
+                "tax": "18259.71",
+                "pat": "103471.70",
+                "cash_available": "120888.05",
+                "dscr": "4.65"
+              }
+            ],
+            "average_dscr_over_loan_life": "5.35"
+          },
+          "opex_up_10_pct": {
+            "years": [
+              {
+                "year": 1,
+                "revenue": "468000.00",
+                "opex": "346500.00",
+                "ebitda": "121500.00",
+                "interest": "9719.67",
+                "principal": "7953.51",
+                "debt_service": "17673.18",
+                "depreciation": "15803.52",
+                "pbt": "95976.81",
+                "tax": "14396.52",
+                "pat": "81580.29",
+                "cash_available": "107103.48",
+                "dscr": "6.06"
+              },
+              {
+                "year": 2,
+                "revenue": "482040.00",
+                "opex": "364848.66",
+                "ebitda": "117191.34",
+                "interest": "8171.37",
+                "principal": "17274.99",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "93216.45",
+                "tax": "13982.47",
+                "pat": "79233.98",
+                "cash_available": "103208.87",
+                "dscr": "4.06"
+              },
+              {
+                "year": 3,
+                "revenue": "496501.20",
+                "opex": "384232.12",
+                "ebitda": "112269.08",
+                "interest": "6172.35",
+                "principal": "19274.01",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "90293.21",
+                "tax": "13543.98",
+                "pat": "76749.23",
+                "cash_available": "98725.10",
+                "dscr": "3.88"
+              },
+              {
+                "year": 4,
+                "revenue": "511396.25",
+                "opex": "404711.06",
+                "ebitda": "106685.19",
+                "interest": "3941.99",
+                "principal": "21504.37",
+                "debt_service": "25446.36",
+                "depreciation": "15803.52",
+                "pbt": "86939.68",
+                "tax": "13040.95",
+                "pat": "73898.73",
+                "cash_available": "93644.24",
+                "dscr": "3.68"
+              },
+              {
+                "year": 5,
+                "revenue": "526738.11",
+                "opex": "426349.42",
+                "ebitda": "100388.69",
+                "interest": "1453.50",
+                "principal": "23993.12",
+                "debt_service": "25446.62",
+                "depreciation": "15803.52",
+                "pbt": "83131.67",
+                "tax": "12469.75",
+                "pat": "70661.92",
+                "cash_available": "87918.94",
+                "dscr": "3.46"
+              }
+            ],
+            "average_dscr_over_loan_life": "4.23"
+          }
+        },
+        "flags": {
+          "dscr_below_1_25": false,
+          "negative_closing_cash": false,
+          "variable_cost_pct_at_least_100": false
+        }
+      },
+      "advisory_summary": "Your Dairy Farming & Milk Supply Unit in Harihar is structured for a total project outlay of Rs. 150000.00. Under PMEGP (Prime Minister's Employment Generation Programme) (35.00% subsidy = Rs. 52500.00), your net bank term loan is Rs. 90000.00 with a monthly EMI of Rs. 2120.53. With a Year-1 DSCR of 7.58x and projected payback in month 12, the proposal meets public sector bank viability norms.",
+      "audit_council": {
+        "status": "3/3 PASS",
+        "mode": "deterministic_rule_council",
+        "auditors": {
+          "financial_viability_auditor": {
+            "model": "finance_engine_v1",
+            "verdict": "PASS",
+            "summary": "Year-1 DSCR is 7.58 (benchmark >= 1.25).",
+            "checks": [
+              "DSCR >= 1.25",
+              "Amortization zero-balance invariant verified"
+            ]
+          },
+          "policy_compliance_auditor": {
+            "model": "scheme_matcher_v1",
+            "verdict": "PASS",
+            "summary": "Matched PMEGP (Prime Minister's Employment Generation Programme) (Rural - Women) with 35.00% subsidy.",
+            "checks": [
+              "Subsidy ceiling verified",
+              "Promoter margin reconciled"
+            ]
+          },
+          "clarity_and_drift_auditor": {
+            "model": "zero_drift_verifier",
+            "verdict": "PASS",
+            "summary": "Exact Decimal totals synchronized across dashboard, PDF, and advisory.",
+            "checks": [
+              "Zero float drift",
+              "PII excluded from server payload"
+            ]
+          }
+        }
+      },
+      "audit_seal": {
+        "audit_id": "GA-26091-CF1234F7",
+        "sha256_fingerprint": "cf1234f7ae21bff4fcda13a76ab79b8c0e1dfe5c1ab6310e47a5cccd55aa9d01",
+        "canonical_payload": "Harihar|Dairy Farming & Milk Supply Unit|150000.00|52500.00|90000.00|7.58|PMEGP (Prime Minister's Employment Generation Programme)|3/3 PASS|2026-12-01T20:47:06Z",
+        "verify_url": "https://ais-dev-bio3ioidqhucje6qak4dhg-85388658105.asia-northeast1.run.app/api/v1/verify/GA-26091-CF1234F7",
+        "qr_image_data_uri": "data:image/png;base64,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",
+        "timestamp_utc": "2026-12-01T20:47:06Z",
+        "district": "Harihar",
+        "business_type": "Dairy Farming & Milk Supply Unit",
+        "total_cost": "150000.00",
+        "subsidy_amount": "52500.00",
+        "bank_loan": "90000.00",
+        "dscr": "7.58",
+        "scheme_name": "PMEGP (Prime Minister's Employment Generation Programme)",
+        "audit_status": "3/3 PASS"
+      },
+      "pdf_url": "/static/DPR_GA-26091-CF1234F7.pdf"
+    }
+  }
+]

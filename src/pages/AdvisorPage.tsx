@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
   Building2,
   CheckCircle2,
+  History,
   Loader2,
   Lock,
   MapPin,
@@ -15,6 +16,8 @@ import {
   Trees,
   Volume2,
 } from 'lucide-react';
+import { TermsConsentGate } from '../components/TermsConsentGate';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
   COUNTRIES,
@@ -249,7 +252,14 @@ function defaultContributionPctForCategory(cat: CategoryOption): number {
 
 export const AdvisorPage: React.FC = () => {
   const { language, t } = useLanguage();
+  const { token, isAuthenticated, hasAcceptedTerms, fetchReportHistory } = useAuth();
   const navigate = useNavigate();
+
+  const [historySummary, setHistorySummary] = useState<{
+    total: number;
+    latestBusiness?: string;
+    latestAuditId?: string;
+  }>({ total: 0 });
 
   // Business Idea & Audio Accessibility
   const [userQuery, setUserQuery] = useState('');
@@ -382,6 +392,22 @@ export const AdvisorPage: React.FC = () => {
       stopVoiceListening();
     }
   }, [language]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !hasAcceptedTerms) return;
+    let active = true;
+    void fetchReportHistory().then((res) => {
+      if (!active || !res) return;
+      setHistorySummary({
+        total: res.myTotalGenerated,
+        latestBusiness: res.latestReport?.business_type,
+        latestAuditId: res.latestReport?.audit_id,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, hasAcceptedTerms, fetchReportHistory]);
 
   // Advance accessible multi-step progress loader smoothly while generating DPR
   useEffect(() => {
@@ -743,6 +769,11 @@ export const AdvisorPage: React.FC = () => {
     e.preventDefault();
     setFormError('');
 
+    if (isAuthenticated && !hasAcceptedTerms) {
+      setFormError(t.termsRequiredError);
+      return;
+    }
+
     const trimmedQuery = userQuery.trim();
     if (!trimmedQuery) {
       setFormError(t.ideaRequiredError);
@@ -785,9 +816,17 @@ export const AdvisorPage: React.FC = () => {
     const timeoutId = window.setTimeout(() => controller.abort(), 45000);
 
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'GraminArthaApp',
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
       const response = await fetch(`${API_BASE}/api/v1/generate-dpr`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify(requestPayload),
         signal: controller.signal,
       });
@@ -838,7 +877,29 @@ export const AdvisorPage: React.FC = () => {
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-[#fdfdfd] text-[#141414]">
+      {isAuthenticated && !hasAcceptedTerms && <TermsConsentGate />}
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {historySummary.total > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#627e4a]/30 bg-[#627e4a]/8 px-4 py-2.5 text-xs font-medium text-[#2b3c20]">
+            <div className="flex flex-wrap items-center gap-2">
+              <History className="h-4 w-4 shrink-0 text-[#4d6839]" aria-hidden="true" />
+              <span>
+                <strong className="font-mono-nums">{historySummary.total}</strong> PDF reports
+                generated so far
+                {historySummary.latestBusiness
+                  ? ` · Latest: ${historySummary.latestBusiness} (${historySummary.latestAuditId})`
+                  : ''}
+              </span>
+            </div>
+            <Link
+              to="/history"
+              className="font-semibold text-[#4d6839] underline hover:text-[#141414]"
+            >
+              {t.historyViewAllBtn} →
+            </Link>
+          </div>
+        )}
+
         {/* Top Sky-to-Meadow Framed Header matching Overview Color Grading */}
         <div className="relative overflow-hidden rounded-[24px] border border-slate-200/70 bg-gradient-to-b from-[#96c1dc] via-[#c1deee] to-[#dcecf5] p-6 sm:p-8">
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">

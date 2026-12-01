@@ -19,6 +19,9 @@ const AdvisorPage = lazy(() =>
   import('./pages/AdvisorPage').then((m) => ({ default: m.AdvisorPage }))
 );
 const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
 const VerifyPage = lazy(() => import('./pages/VerifyPage').then((m) => ({ default: m.VerifyPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const PrivacyPage = lazy(() =>
@@ -96,6 +99,14 @@ function AppLayout() {
               element={
                 <RequireAuth>
                   <ReportPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <RequireAuth>
+                  <HistoryPage />
                 </RequireAuth>
               }
             />

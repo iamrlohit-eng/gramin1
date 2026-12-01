@@ -103,6 +103,16 @@ export const Navbar: React.FC = () => {
               >
                 {t.navSampleReport}
               </Link>
+              <Link
+                to="/history"
+                className={`whitespace-nowrap shrink-0 py-1 transition-colors hover:text-slate-900 ${
+                  isActive('/history')
+                    ? 'text-[#4d6839] font-semibold underline decoration-[#627e4a] decoration-2 underline-offset-8'
+                    : ''
+                }`}
+              >
+                {t.navHistory}
+              </Link>
             </>
           ) : (
             <Link
@@ -202,6 +212,15 @@ export const Navbar: React.FC = () => {
                       ))}
                     </ul>
                   )}
+                  <div className="mt-3 border-t border-slate-100 pt-2.5">
+                    <Link
+                      to="/history"
+                      onClick={() => setHistoryOpen(false)}
+                      className="inline-flex w-full items-center justify-center rounded-lg bg-[#627e4a]/10 px-3 py-2 text-xs font-semibold text-[#4d6839] transition-colors hover:bg-[#627e4a]/20"
+                    >
+                      {t.historyViewAllBtn} →
+                    </Link>
+                  </div>
                 </div>
               )}
             </>
@@ -254,6 +273,14 @@ export const Navbar: React.FC = () => {
               }`}
             >
               {t.navSampleReport}
+            </Link>
+            <Link
+              to="/history"
+              className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1 ${
+                isActive('/history') ? 'bg-[#627e4a]/12 font-semibold text-[#4d6839]' : ''
+              }`}
+            >
+              {t.navHistory}
             </Link>
           </>
         ) : (
