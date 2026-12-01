@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck,
   CalendarClock,
@@ -194,6 +194,7 @@ function mapBackendResponseToSheetReport(data: DPRGenerateResponse): DprReport {
 export const ReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { language, t } = useLanguage();
   const { token, isAuthenticated, hasAcceptedTerms, fetchReportHistory } = useAuth();
 
@@ -226,14 +227,23 @@ export const ReportPage: React.FC = () => {
   }, [downloadNotice]);
 
   useEffect(() => {
-    // 1. Read applicant PII strictly from local sessionStorage (never persisted on server)
-    try {
-      const piiRaw = window.sessionStorage.getItem('graminartha_local_pii');
-      if (piiRaw) {
-        setLocalPii(JSON.parse(piiRaw) as LocalApplicantPii);
+    const navState = (location.state as {
+      generatedReport?: DPRGenerateResponse;
+      localPii?: LocalApplicantPii;
+    } | null) || null;
+
+    // 1. Read applicant PII from navigation state or local sessionStorage (never persisted on server)
+    if (navState?.localPii) {
+      setLocalPii(navState.localPii);
+    } else {
+      try {
+        const piiRaw = window.sessionStorage.getItem('graminartha_local_pii');
+        if (piiRaw) {
+          setLocalPii(JSON.parse(piiRaw) as LocalApplicantPii);
+        }
+      } catch {
+        // Ignore malformed storage
       }
-    } catch {
-      // Ignore malformed storage
     }
 
     // 2. Keep /report/sample working as a static walkthrough preview
@@ -244,7 +254,20 @@ export const ReportPage: React.FC = () => {
       return;
     }
 
-    // 3. Read dynamic DPRGenerateResponse from sessionStorage only when it matches the requested audit ID
+    // 3. Prefer freshly generated report passed via React Router state (works even when sessionStorage is blocked)
+    if (
+      navState?.generatedReport?.financial_analysis &&
+      navState?.generatedReport?.audit_seal &&
+      navState?.generatedReport?.scheme_match &&
+      (!id || navState.generatedReport.audit_seal.audit_id === id)
+    ) {
+      setBackendReport(navState.generatedReport);
+      setSampleReport(null);
+      setIsLoadingReport(false);
+      return;
+    }
+
+    // 4. Read dynamic DPRGenerateResponse from sessionStorage only when it matches the requested audit ID
     try {
       const rawReport = window.sessionStorage.getItem('graminartha_report_data');
       if (rawReport) {
@@ -318,7 +341,7 @@ export const ReportPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [id, hasAcceptedTerms, token, navigate]);
+  }, [id, hasAcceptedTerms, token, navigate, location.state]);
 
   useEffect(() => {
     if (!isAuthenticated || !hasAcceptedTerms || !backendReport) {
@@ -409,6 +432,15 @@ export const ReportPage: React.FC = () => {
         credentials: 'include',
       });
       if (!res.ok) {
+        if (res.status === 404 && sheetReport) {
+          const { filename, blobUrl } = downloadBankDprPdf(
+            sheetReport,
+            localPii,
+            sheetReport.district
+          );
+          setDownloadNotice({ filename, url: blobUrl });
+          return;
+        }
         let errText = 'Please agree to Terms & Conditions before downloading the PDF.';
         try {
           const errData = (await res.json()) as { detail?: string; error?: string };
@@ -432,6 +464,19 @@ export const ReportPage: React.FC = () => {
       anchor.remove();
       setDownloadNotice({ filename, url: blobUrl });
     } catch {
+      if (sheetReport) {
+        try {
+          const { filename, blobUrl } = downloadBankDprPdf(
+            sheetReport,
+            localPii,
+            sheetReport.district
+          );
+          setDownloadNotice({ filename, url: blobUrl });
+          return;
+        } catch {
+          // Fall through to error message
+        }
+      }
       setDownloadError('Could not download the compiled PDF right now. Please try again.');
     } finally {
       setIsDownloadingBackendPdf(false);

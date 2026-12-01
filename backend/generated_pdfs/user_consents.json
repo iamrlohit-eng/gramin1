@@ -6,5 +6,133 @@
     "role": "guest",
     "accepted": true,
     "accepted_at": "2026-12-01T20:47:04.884Z"
+  },
+  "guest_50539076-95c2-4663-baf6-aacd1ff790ce": {
+    "user_id": "guest_50539076-95c2-4663-baf6-aacd1ff790ce",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T20:58:49.275Z"
+  },
+  "guest_7daab237-b32c-4a21-a750-652cc58bf39a": {
+    "user_id": "guest_7daab237-b32c-4a21-a750-652cc58bf39a",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T20:59:31.206Z"
+  },
+  "guest_0884f964-ce10-480e-8205-2a471218ba67": {
+    "user_id": "guest_0884f964-ce10-480e-8205-2a471218ba67",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:02:04.870Z"
+  },
+  "guest_2d44982c-e5ee-44fb-96c5-b347c24f3737": {
+    "user_id": "guest_2d44982c-e5ee-44fb-96c5-b347c24f3737",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:06:33.866Z"
+  },
+  "guest_1876e6c8-06fc-4f65-a6df-27ce0fb47781": {
+    "user_id": "guest_1876e6c8-06fc-4f65-a6df-27ce0fb47781",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:13:09.997Z"
+  },
+  "guest_6f2a9a44-b317-4465-8554-9e2e7420c5a5": {
+    "user_id": "guest_6f2a9a44-b317-4465-8554-9e2e7420c5a5",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:16:32.867Z"
+  },
+  "guest_7ac49b94-e924-4178-8b79-06e55889e58d": {
+    "user_id": "guest_7ac49b94-e924-4178-8b79-06e55889e58d",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:18:36.115Z"
+  },
+  "guest_691d9ab7-bcd9-4b34-893f-b4f941d372ba": {
+    "user_id": "guest_691d9ab7-bcd9-4b34-893f-b4f941d372ba",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:21:59.497Z"
+  },
+  "guest_39c74edd-8eb8-4a34-afc1-87e27691f0db": {
+    "user_id": "guest_39c74edd-8eb8-4a34-afc1-87e27691f0db",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:23:36.678Z"
+  },
+  "guest_787d0e8c-356e-43bd-a8c1-a7995c47bb6f": {
+    "user_id": "guest_787d0e8c-356e-43bd-a8c1-a7995c47bb6f",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:25:49.642Z"
+  },
+  "guest_88b5db2c-a8d1-4199-ba34-2aec5d510420": {
+    "user_id": "guest_88b5db2c-a8d1-4199-ba34-2aec5d510420",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:26:04.964Z"
+  },
+  "guest_326ed70b-80d0-4010-ba04-e06be4ec8dce": {
+    "user_id": "guest_326ed70b-80d0-4010-ba04-e06be4ec8dce",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:30:13.515Z"
+  },
+  "guest_c99b5aba-c5e5-4031-973a-771337579f77": {
+    "user_id": "guest_c99b5aba-c5e5-4031-973a-771337579f77",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:32:24.748Z"
+  },
+  "guest_3710bda5-d83d-40f6-bab8-d6298d70ce15": {
+    "user_id": "guest_3710bda5-d83d-40f6-bab8-d6298d70ce15",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:32:28.928Z"
+  },
+  "guest_9ec8816e-86de-4fcf-8be6-0d8d651d2bb1": {
+    "user_id": "guest_9ec8816e-86de-4fcf-8be6-0d8d651d2bb1",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:33:00.828Z"
+  },
+  "guest_0bbf4e3a-bedd-4b16-9b7d-53efe19f8d3e": {
+    "user_id": "guest_0bbf4e3a-bedd-4b16-9b7d-53efe19f8d3e",
+    "identifier": "Rural Entrepreneur (Guest)",
+    "auth_method": "guest",
+    "role": "guest",
+    "accepted": true,
+    "accepted_at": "2026-12-01T21:33:04.687Z"
   }
 }

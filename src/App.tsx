@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ConsentBanner } from './components/ConsentBanner';
+import { GraminAiChatbot } from './components/GraminAiChatbot';
 import { Navbar } from './components/Navbar';
 import { RouteSeo } from './components/RouteSeo';
 import { SiteFooter } from './components/SiteFooter';
@@ -121,6 +122,7 @@ function AppLayout() {
         </Suspense>
       </div>
       {!hideSiteFooter && <SiteFooter />}
+      <GraminAiChatbot />
       <ConsentBanner />
     </div>
   );

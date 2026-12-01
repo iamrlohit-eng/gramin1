@@ -313,6 +313,85 @@ async function runTests() {
   assert.equal(reopenData.report?.audit_seal?.audit_id, gen1.audit_seal.audit_id);
   console.log('✓ Terms/Privacy consent gate & Before/After PDF history tracking passed');
 
+  // 9. Gramin AI Chat Validation & Contact Support Email Check
+  assert.equal(contactJson.supportEmail, 'aparajithag123@gmail.com');
+
+  const emptyChatRes = await fetch(`${BASE_URL}/api/v1/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GraminArthaApp' },
+    body: JSON.stringify({ message: '   ', language: 'en' }),
+  });
+  assert.equal(emptyChatRes.status, 400, 'Empty chat message must return 400');
+
+  const longChatRes = await fetch(`${BASE_URL}/api/v1/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GraminArthaApp' },
+    body: JSON.stringify({ message: 'a'.repeat(1600), language: 'en' }),
+  });
+  assert.equal(longChatRes.status, 400, 'Oversized chat message must return 400');
+  console.log('✓ Gramin AI chat validation & Gmail inquiry support destination passed');
+
+  // 10. Firebase Google Auth Config & Token Verification Guard
+  const authCfgRes = await fetch(`${BASE_URL}/api/auth/config`);
+  assert.equal(authCfgRes.status, 200);
+  const authCfg = await authCfgRes.json();
+  assert.equal(authCfg.googleMode, 'firebase');
+  assert.equal(authCfg.googleEnabled, true);
+
+  const badFirebaseRes = await fetch(`${BASE_URL}/api/auth/firebase-session`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GraminArthaApp' },
+    body: JSON.stringify({ idToken: 'not-a-valid-jwt', termsAccepted: true }),
+  });
+  assert.equal(badFirebaseRes.status, 401);
+  console.log('✓ Firebase Google Sign-In config & token rejection passed');
+
+  // 11. Multilingual & Budget Tier DPR Generation Resilience
+  const edgeCases = [
+    {
+      label: 'Kannada Minimum Budget Rural Women',
+      body: {
+        user_query: 'ದಾವಣಗೆರೆ ಶೇಂಗಾ ಎಣ್ಣೆ ಘಟಕ',
+        language: 'kn',
+        business_stage: 'new',
+        district: 'Davangere',
+        area_type: 'rural',
+        total_budget: 10000,
+        own_contribution: 500,
+        category: 'Women',
+      },
+    },
+    {
+      label: 'Hindi High Budget Urban General Existing',
+      body: {
+        user_query: '2 दुधारू गायों के साथ ग्रामीण डेयरी और दूध आपूर्ति इकाई',
+        language: 'hi',
+        business_stage: 'existing',
+        district: 'Mandya',
+        area_type: 'urban',
+        total_budget: 2500000,
+        own_contribution: 250000,
+        category: 'General',
+      },
+    },
+  ];
+  for (const ec of edgeCases) {
+    const res = await fetch(`${BASE_URL}/api/v1/generate-dpr`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'GraminArthaApp',
+        Authorization: `Bearer ${consentedToken}`,
+      },
+      body: JSON.stringify(ec.body),
+    });
+    assert.equal(res.status, 200, `${ec.label} must return 200`);
+    const body = await res.json();
+    assert.ok(body.audit_seal?.audit_id?.startsWith('GA-26091-'), `${ec.label} must include audit seal`);
+    assert.ok(body.financial_analysis?.emi, `${ec.label} must include EMI`);
+  }
+  console.log('✓ Multilingual & budget tier DPR generation edge cases passed');
+
   console.log('\nALL AUDIT & REGRESSION TESTS PASSED.');
 }
 

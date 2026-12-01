@@ -91,8 +91,8 @@ export const PrivacyPage: React.FC = () => {
             <p className="mt-1.5">
               You may clear your device-stored applicant data at any time via browser storage
               controls or the Reset Form button. For data removal or privacy questions, reach us at{' '}
-              <a href="mailto:iamrlohit@gmail.com" className="font-semibold text-[#4d6839] underline">
-                iamrlohit@gmail.com
+              <a href="mailto:aparajithag123@gmail.com" className="font-semibold text-[#4d6839] underline">
+                aparajithag123@gmail.com
               </a>{' '}
               or through our <Link to="/contact" className="font-semibold text-[#4d6839] underline">Contact page</Link>.
             </p>

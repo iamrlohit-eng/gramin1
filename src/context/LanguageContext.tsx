@@ -222,6 +222,16 @@ interface TranslationDictionary {
   historyOpenReportBtn: string;
   historyDownloadPdfBtn: string;
   historyViewAllBtn: string;
+  chatbotTitle: string;
+  chatbotSubtitle: string;
+  chatbotOpenBtn: string;
+  chatbotPlaceholder: string;
+  chatbotGreeting: string;
+  chatbotEmailBtn: string;
+  chatbotQuick1: string;
+  chatbotQuick2: string;
+  chatbotQuick3: string;
+  chatbotQuick4: string;
 }
 
 const translations: Record<LanguageCode, TranslationDictionary> = {
@@ -444,6 +454,17 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     historyOpenReportBtn: 'Open Report',
     historyDownloadPdfBtn: 'Download PDF',
     historyViewAllBtn: 'View Full History',
+    chatbotTitle: 'Gramin AI Assistant',
+    chatbotSubtitle: 'Ask anything about loans, subsidies, or DPR steps',
+    chatbotOpenBtn: 'Ask Gramin AI',
+    chatbotPlaceholder: 'Ask what you did not understand...',
+    chatbotGreeting:
+      'Namaste! I am Gramin AI. Ask me about Mudra, PMEGP, Udyogini schemes, DSCR, EMI, or how to create and download your DPR PDF.',
+    chatbotEmailBtn: 'Send Inquiry to Mail',
+    chatbotQuick1: 'What is DSCR and why do banks check it?',
+    chatbotQuick2: 'Mudra vs PMEGP: which scheme fits me?',
+    chatbotQuick3: 'How do Terms consent & PDF history work?',
+    chatbotQuick4: 'How do I send an inquiry to support email?',
   },
 
   kn: {
@@ -665,6 +686,17 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     historyOpenReportBtn: 'ವರದಿ ತೆರೆಯಿರಿ',
     historyDownloadPdfBtn: 'PDF ಡೌನ್‌ಲೋಡ್',
     historyViewAllBtn: 'ಪೂರ್ಣ ಇತಿಹಾಸ ನೋಡಿ',
+    chatbotTitle: 'ಗ್ರಾಮೀಣ AI ಸಹಾಯಕ',
+    chatbotSubtitle: 'ಸಾಲ, ಸಬ್ಸಿಡಿ ಅಥವಾ DPR ಕುರಿತು ಏನನ್ನಾದರೂ ಕೇಳಿ',
+    chatbotOpenBtn: 'ಗ್ರಾಮೀಣ AI ಕೇಳಿ',
+    chatbotPlaceholder: 'ನಿಮಗೆ ಅರ್ಥವಾಗದ ವಿಷಯವನ್ನು ಇಲ್ಲಿ ಕೇಳಿ...',
+    chatbotGreeting:
+      'ನಮಸ್ಕಾರ! ನಾನು ಗ್ರಾಮೀಣ AI. ಮುದ್ರಾ, PMEGP, ಉದ್ಯೋಗಿನಿ ಯೋಜನೆಗಳು, DSCR, EMI ಅಥವಾ DPR PDF ಪಡೆಯುವ ಬಗ್ಗೆ ಕೇಳಿ.',
+    chatbotEmailBtn: 'ಇಮೇಲ್ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ',
+    chatbotQuick1: 'DSCR ಎಂದರೇನು ಮತ್ತು ಬ್ಯಾಂಕ್ ಏಕೆ ಪರಿಶೀಲಿಸುತ್ತದೆ?',
+    chatbotQuick2: 'ಮುದ್ರಾ ಅಥವಾ PMEGP: ನನಗೆ ಯಾವುದು ಸೂಕ್ತ?',
+    chatbotQuick3: 'ನಿಯಮಗಳ ಒಪ್ಪಿಗೆ ಮತ್ತು PDF ಇತಿಹಾಸ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?',
+    chatbotQuick4: 'ಸಹಾಯ ಇಮೇಲ್‌ಗೆ ವಿಚಾರಣೆ ಕಳುಹಿಸುವುದು ಹೇಗೆ?',
   },
 
   hi: {
@@ -886,6 +918,17 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     historyOpenReportBtn: 'रिपोर्ट खोलें',
     historyDownloadPdfBtn: 'PDF डाउनलोड करें',
     historyViewAllBtn: 'पूरा इतिहास देखें',
+    chatbotTitle: 'ग्रामीण AI सहायक',
+    chatbotSubtitle: 'ऋण, सब्सिडी या DPR के बारे में कुछ भी पूछें',
+    chatbotOpenBtn: 'ग्रामीण AI से पूछें',
+    chatbotPlaceholder: 'जो समझ न आया हो, यहाँ पूछें...',
+    chatbotGreeting:
+      'नमस्ते! मैं ग्रामीण AI हूँ। मुद्रा, PMEGP, उद्योगिनी योजनाओं, DSCR, EMI या DPR PDF बनाने के बारे में पूछें।',
+    chatbotEmailBtn: 'ईमेल द्वारा पूछताछ भेजें',
+    chatbotQuick1: 'DSCR क्या है और बैंक इसे क्यों जांचते हैं?',
+    chatbotQuick2: 'मुद्रा या PMEGP: मेरे लिए कौन सी योजना सही है?',
+    chatbotQuick3: 'नियम सहमति और PDF इतिहास कैसे काम करते हैं?',
+    chatbotQuick4: 'सहायता ईमेल पर पूछताछ कैसे भेजें?',
   },
 };
 

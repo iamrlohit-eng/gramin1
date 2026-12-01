@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
@@ -73,13 +74,31 @@ const ALLOWED_KEYS = new Set([
 ]);
 
 // High-precision rounding helpers matching Decimal ROUND_HALF_UP to 2 decimal places
+function parseSafeNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : fallback;
+  }
+  if (typeof value === 'string') {
+    const cleaned = value
+      .replace(/₹|Rs\.?|INR|%|,/gi, '')
+      .replace(/\s+/g, '')
+      .trim();
+    if (!cleaned) return fallback;
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+  return fallback;
+}
+
 function roundHalfUp(value: number, decimals = 2): number {
   if (!Number.isFinite(value)) return 0;
   const factor = Math.pow(10, decimals);
-  const shifted = Number(`${value}e${decimals}`);
-  if (Number.isFinite(shifted)) {
-    const rounded = shifted >= 0 ? Math.floor(shifted + 0.5) : -Math.floor(-shifted + 0.5);
-    return rounded / factor;
+  if (Math.abs(value) < 1e12) {
+    const shifted = Number(`${value}e${decimals}`);
+    if (Number.isFinite(shifted)) {
+      const rounded = shifted >= 0 ? Math.floor(shifted + 0.5) : -Math.floor(-shifted + 0.5);
+      return rounded / factor;
+    }
   }
   return Math.round(value * factor) / factor;
 }
@@ -276,8 +295,10 @@ function calcAmortization(
   moratoriumMonths: number
 ) {
   let opening = roundHalfUp(principal, 2);
+  const safeMonths = Math.max(1, Math.round(months) || 12);
+  const safeMoratorium = Math.max(0, Math.min(safeMonths - 1, Math.round(moratoriumMonths) || 0));
   const monthlyRate = annualRatePct / 1200;
-  const repayMonths = months - moratoriumMonths;
+  const repayMonths = Math.max(1, safeMonths - safeMoratorium);
   const paymentAmount = calcEmi(opening, annualRatePct, repayMonths);
   const rows: Array<{
     month: number;
@@ -536,11 +557,8 @@ function runFinanceEngine(project: ProjectInput) {
     payback_month,
   };
 
-  const emiVal = calcEmi(
-    cost.bank_loan,
-    project.interest_rate_pct,
-    project.tenure_months - project.moratorium_months
-  );
+  const repayMonths = Math.max(1, project.tenure_months - project.moratorium_months);
+  const emiVal = calcEmi(cost.bank_loan, project.interest_rate_pct, repayMonths);
   const projection = calcProjection(project, schedule);
 
   const sensitivityDefs: Array<[string, 'revenue' | 'interest' | 'opex', number]> = [
@@ -777,8 +795,9 @@ function buildReconciledAssets(
     if (!entry || typeof entry !== 'object') return;
     const item = entry as Record<string, unknown>;
     const name = String(item.asset_name || `Equipment ${idx + 1}`).trim() || `Equipment ${idx + 1}`;
-    const cost = roundHalfUp(Math.max(Number(item.cost) || 0, 0), 2);
-    const life = Math.max(Math.round(Number(item.life_years) || 7), 1);
+    const cost = roundHalfUp(Math.max(parseSafeNumber(item.cost, 0), 0), 2);
+    const rawLife = Math.round(parseSafeNumber(item.life_years, 7));
+    const life = Math.min(Math.max(rawLife > 0 ? rawLife : 7, 1), 30);
     if (cost > 0) {
       capexItems.push({ asset_name: name, cost, life_years: life });
     }
@@ -794,8 +813,8 @@ function buildReconciledAssets(
     ];
   }
 
-  let workingCapital = roundHalfUp(Math.max(Number(extracted.working_capital) || 0, 0), 2);
-  let preoperative = roundHalfUp(Math.max(Number(extracted.preoperative) || 0, 0), 2);
+  let workingCapital = roundHalfUp(Math.max(parseSafeNumber(extracted.working_capital, 0), 0), 2);
+  let preoperative = roundHalfUp(Math.max(parseSafeNumber(extracted.preoperative, 0), 0), 2);
 
   const rawCapexSum = capexItems.reduce((s, c) => s + c.cost, 0);
   const rawTotal = roundHalfUp(rawCapexSum + workingCapital + preoperative, 2);
@@ -931,6 +950,28 @@ function buildFallbackUnitEconomics(
   };
 }
 
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  // Attach no-op catch so a late rejection after timeout does not crash Node 22 with unhandledRejection
+  promise.catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`LLM timeout after ${timeoutMs}ms`)), timeoutMs);
+  });
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+let geminiCooldownUntil = 0;
+
 async function tryLlmJson(
   systemPrompt: string,
   userPrompt: string
@@ -953,15 +994,17 @@ async function tryLlmJson(
           temperature: 0.1,
           response_format: { type: 'json_object' },
         }),
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(6000),
       });
       if (resp.ok) {
         const json = (await resp.json()) as {
           choices?: Array<{ message?: { content?: string } }>;
         };
-        const content = json.choices?.[0]?.message?.content || '';
+        const content = stripJsonCodeFences(json.choices?.[0]?.message?.content || '');
         const parsed = JSON.parse(content) as Record<string, unknown>;
-        return { parsed, provider: 'groq', model: 'llama-3.1-8b-instant' };
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return { parsed, provider: 'groq', model: 'llama-3.1-8b-instant' };
+        }
       }
     } catch {
       // Fall through to Gemini / deterministic RAG
@@ -969,19 +1012,50 @@ async function tryLlmJson(
   }
 
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (geminiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey: geminiKey });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `${systemPrompt}\n\n${userPrompt}`,
-        config: { responseMimeType: 'application/json', temperature: 0.1 },
-      });
-      const text = response.text || '';
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      return { parsed, provider: 'gemini', model: 'gemini-2.5-flash' };
-    } catch {
-      // Fall through
+  if (geminiKey && Date.now() >= geminiCooldownUntil) {
+    const ai = new GoogleGenAI({
+      apiKey: geminiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: modelName,
+            contents: userPrompt,
+            config: {
+              systemInstruction: systemPrompt,
+              responseMimeType: 'application/json',
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          }),
+          4500
+        );
+        const text = stripJsonCodeFences(response.text || '');
+        if (text) {
+          const parsed = JSON.parse(text) as Record<string, unknown>;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return { parsed, provider: 'gemini', model: modelName };
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/RESOURCE_EXHAUSTED|429|quota/i.test(msg)) {
+          geminiCooldownUntil = Date.now() + 60_000;
+          break;
+        }
+        if (/API_KEY_INVALID|PERMISSION_DENIED|401|403/i.test(msg)) {
+          geminiCooldownUntil = Date.now() + 300_000;
+          break;
+        }
+        if (!/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
+          break;
+        }
+      }
     }
   }
 
@@ -1006,7 +1080,7 @@ async function tryLlmText(systemPrompt: string, userPrompt: string): Promise<str
           ],
           temperature: 0.2,
         }),
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(6000),
       });
       if (resp.ok) {
         const json = (await resp.json()) as {
@@ -1021,18 +1095,44 @@ async function tryLlmText(systemPrompt: string, userPrompt: string): Promise<str
   }
 
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (geminiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey: geminiKey });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `${systemPrompt}\n\n${userPrompt}`,
-        config: { temperature: 0.2 },
-      });
-      const text = response.text?.trim();
-      if (text) return text;
-    } catch {
-      // Fall through
+  if (geminiKey && Date.now() >= geminiCooldownUntil) {
+    const ai = new GoogleGenAI({
+      apiKey: geminiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: modelName,
+            contents: userPrompt,
+            config: {
+              systemInstruction: systemPrompt,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          }),
+          4500
+        );
+        const text = response.text?.trim();
+        if (text) return text;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/RESOURCE_EXHAUSTED|429|quota/i.test(msg)) {
+          geminiCooldownUntil = Date.now() + 60_000;
+          break;
+        }
+        if (/API_KEY_INVALID|PERMISSION_DENIED|401|403/i.test(msg)) {
+          geminiCooldownUntil = Date.now() + 300_000;
+          break;
+        }
+        if (!/404|NOT_FOUND|503|UNAVAILABLE|500|timeout/i.test(msg)) {
+          break;
+        }
+      }
     }
   }
 
@@ -1296,9 +1396,16 @@ function compileBankDprPdfFile(params: {
     y + 10
   );
 
-  fs.mkdirSync(path.dirname(params.outputPath), { recursive: true });
   const arrayBuf = doc.output('arraybuffer');
-  fs.writeFileSync(params.outputPath, Buffer.from(arrayBuf));
+  const pdfBuffer = Buffer.from(arrayBuf);
+  try {
+    fs.mkdirSync(path.dirname(params.outputPath), { recursive: true });
+    fs.writeFileSync(params.outputPath, pdfBuffer);
+  } catch {
+    const tmpDir = path.join(os.tmpdir(), 'graminartha_pdfs');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, path.basename(params.outputPath)), pdfBuffer);
+  }
 }
 
 export async function generateFullDprInNode(params: {
@@ -1345,7 +1452,7 @@ export async function generateFullDprInNode(params: {
     reqData.total_budget
   );
   let fullMonthlyRevenue = roundHalfUp(
-    Math.max(Number(extractedProfile.full_monthly_revenue) || 0, 0),
+    Math.max(parseSafeNumber(extractedProfile.full_monthly_revenue, 0), 0),
     2
   );
   if (fullMonthlyRevenue <= 0) {
@@ -1360,8 +1467,8 @@ export async function generateFullDprInNode(params: {
   const opexItems: OpexItem[] = rawOpex
     .filter((o): o is Record<string, unknown> => Boolean(o && typeof o === 'object'))
     .map((o) => ({
-      fixed_monthly: roundHalfUp(Math.max(Number(o.fixed_monthly) || 0, 0), 2),
-      pct_of_revenue: roundHalfUp(Math.max(Number(o.pct_of_revenue) || 0, 0), 2),
+      fixed_monthly: roundHalfUp(Math.max(parseSafeNumber(o.fixed_monthly, 0), 0), 2),
+      pct_of_revenue: Math.min(roundHalfUp(Math.max(parseSafeNumber(o.pct_of_revenue, 0), 0), 2), 95),
     }))
     .filter((o) => o.fixed_monthly > 0 || o.pct_of_revenue > 0);
   if (opexItems.length === 0) {
@@ -1371,10 +1478,13 @@ export async function generateFullDprInNode(params: {
   const rawRamp = Array.isArray(extractedProfile.revenue_ramp_pct)
     ? extractedProfile.revenue_ramp_pct
     : [];
-  const ramp =
+  const parsedRamp =
     rawRamp.length === 12
-      ? rawRamp.map((v) => Math.min(Math.max(roundHalfUp(Number(v) || 75, 2), 0), 100))
+      ? rawRamp.map((v) => Math.min(Math.max(roundHalfUp(parseSafeNumber(v, 75), 2), 0), 100))
       : [55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100];
+  const ramp = parsedRamp.some((v) => v > 0)
+    ? parsedRamp
+    : [55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100];
 
   const project: ProjectInput = {
     capex: capexItems,
@@ -1524,31 +1634,45 @@ export async function generateFullDprInNode(params: {
   const pdfDir = path.join(rootDir, 'backend', 'generated_pdfs');
   const pdfFileName = `DPR_${auditId}.pdf`;
   const pdfFilePath = path.join(pdfDir, pdfFileName);
-  compileBankDprPdfFile({
-    outputPath: pdfFilePath,
-    req: reqData,
-    extractedProfile,
-    schemeSummary: schemeMatch,
-    financials: financialAnalysis,
-    advisorySummary,
-    auditCouncil,
-    seal: auditSeal,
-  });
-
-  // Persist to backend/generated_pdfs/verified_seals.json
-  const sealsPath = path.join(pdfDir, 'verified_seals.json');
   try {
-    let existing: Record<string, unknown> = {};
-    if (fs.existsSync(sealsPath)) {
-      const parsed = JSON.parse(fs.readFileSync(sealsPath, 'utf8'));
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        existing = parsed as Record<string, unknown>;
+    compileBankDprPdfFile({
+      outputPath: pdfFilePath,
+      req: reqData,
+      extractedProfile,
+      schemeSummary: schemeMatch,
+      financials: financialAnalysis,
+      advisorySummary,
+      auditCouncil,
+      seal: auditSeal,
+    });
+  } catch (pdfErr) {
+    console.warn(
+      '[PDF file compile warning]:',
+      pdfErr instanceof Error ? pdfErr.message : pdfErr
+    );
+  }
+
+  // Persist to backend/generated_pdfs/verified_seals.json (with /tmp fallback if dir is read-only)
+  const sealsPaths = [
+    path.join(pdfDir, 'verified_seals.json'),
+    path.join(os.tmpdir(), 'graminartha_pdfs', 'verified_seals.json'),
+  ];
+  for (const sealsPath of sealsPaths) {
+    try {
+      fs.mkdirSync(path.dirname(sealsPath), { recursive: true });
+      let existing: Record<string, unknown> = {};
+      if (fs.existsSync(sealsPath)) {
+        const parsed = JSON.parse(fs.readFileSync(sealsPath, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          existing = parsed as Record<string, unknown>;
+        }
       }
+      existing[auditId] = auditSeal;
+      fs.writeFileSync(sealsPath, JSON.stringify(existing, null, 2), 'utf8');
+      break;
+    } catch {
+      // Try next writable fallback path
     }
-    existing[auditId] = auditSeal;
-    fs.writeFileSync(sealsPath, JSON.stringify(existing, null, 2), 'utf8');
-  } catch {
-    // Non-fatal persistence error
   }
 
   if (params.onSealCreated) {

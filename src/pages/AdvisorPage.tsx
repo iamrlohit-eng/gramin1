@@ -57,7 +57,12 @@ const PROGRESS_STEPS: Record<LanguageCode, string[]> = {
   ],
 };
 
-function getFriendlyApiError(language: LanguageCode, status?: number, serverMsg?: string): string {
+function getFriendlyApiError(
+  language: LanguageCode,
+  status?: number,
+  serverMsg?: string,
+  isTimeout = false
+): string {
   if (status === 422) {
     if (language === 'kn') {
       return 'ದಯವಿಟ್ಟು ವ್ಯಾಪಾರದ ವಿವರ, ಜಿಲ್ಲೆ, ಬಜೆಟ್ ಮತ್ತು ಸ್ವಂತ ಬಂಡವಾಳವನ್ನು ಸರಿಯಾಗಿ ಪರಿಶೀಲಿಸಿ.';
@@ -69,13 +74,42 @@ function getFriendlyApiError(language: LanguageCode, status?: number, serverMsg?
       ? `Please check your project inputs: ${serverMsg}`
       : 'Please check your project inputs and try again.';
   }
+  if (status === 403) {
+    if (language === 'kn') {
+      return serverMsg || 'ವರದಿ ಸಿದ್ಧಪಡಿಸಲು ದಯವಿಟ್ಟು ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಸಮ್ಮತಿಸಿ.';
+    }
+    if (language === 'hi') {
+      return serverMsg || 'रिपोर्ट बनाने से पहले कृपया नियम और गोपनीयता नीति से सहमत हों।';
+    }
+    return serverMsg || 'Please agree to the Terms & Conditions and Privacy Policy before generating your report.';
+  }
+  if (status === 429) {
+    if (language === 'kn') {
+      return 'ಬಹಳಷ್ಟು ವಿನಂತಿಗಳು ಬಂದಿವೆ. ದಯವಿಟ್ಟು ಕೆಲವು ಸೆಕೆಂಡುಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+    }
+    if (language === 'hi') {
+      return 'बहुत अधिक अनुरोध भेजे गए हैं। कृपया कुछ सेकंड प्रतीक्षा करें और पुनः प्रयास करें।';
+    }
+    return serverMsg || 'Too many report requests right now. Please wait a few seconds and try again.';
+  }
+  if (isTimeout) {
+    if (language === 'kn') {
+      return 'ವರದಿ ಸಿದ್ಧಪಡಿಸಲು ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಂಡಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+    }
+    if (language === 'hi') {
+      return 'रिपोर्ट तैयार करने में अधिक समय लग गया। कृपया पुनः प्रयास करें।';
+    }
+    return 'Report compilation timed out. Please try again in a moment.';
+  }
   if (language === 'kn') {
     return 'ವರದಿ ಸಿದ್ಧಪಡಿಸುವಾಗ ತಾತ್ಕಾಲಿಕ ದೋಷ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
   }
   if (language === 'hi') {
     return 'रिपोर्ट तैयार करने में अस्थायी समस्या आई है। कृपया कुछ क्षण बाद पुनः प्रयास करें।';
   }
-  return 'Could not compile your bank-ready report right now. Please try again in a moment.';
+  return serverMsg
+    ? `Could not compile your bank-ready report: ${serverMsg}`
+    : 'Could not compile your bank-ready report right now. Please try again in a moment.';
 }
 
 const PRESET_BUDGETS = [50000, 80000, 150000];
@@ -797,7 +831,11 @@ export const AdvisorPage: React.FC = () => {
       name: applicantName.trim(),
       phone: applicantPhone.trim(),
     };
-    window.sessionStorage.setItem('graminartha_local_pii', JSON.stringify(localPii));
+    try {
+      window.sessionStorage.setItem('graminartha_local_pii', JSON.stringify(localPii));
+    } catch {
+      // Ignore storage quota / iframe restrictions; PII is also passed via navigation state
+    }
 
     // 2. Strict 8-field AdvisorRequest payload (zero PII, zero extra fields)
     const cleanDistrict = district.trim() || 'Davangere';
@@ -823,54 +861,203 @@ export const AdvisorPage: React.FC = () => {
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-      const response = await fetch(`${API_BASE}/api/v1/generate-dpr`, {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify(requestPayload),
-        signal: controller.signal,
-      });
 
-      window.clearTimeout(timeoutId);
+      const dprEndpoint = `${API_BASE}/api/v1/generate-dpr`;
+      const serializedBody = JSON.stringify(requestPayload);
 
-      if (!response.ok) {
-        let serverDetail = '';
-        try {
-          const errJson = (await response.json()) as {
-            detail?: string | Array<{ msg?: string; loc?: string[] }>;
+      const postViaXhr = (): Promise<{
+        ok: boolean;
+        status: number;
+        statusText: string;
+        bodyText: string;
+        redirectedOutsideOrigin: boolean;
+      }> =>
+        new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', dprEndpoint, true);
+          xhr.withCredentials = true;
+          xhr.timeout = 30000;
+          Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+          xhr.onload = () => {
+            const responseOrigin = xhr.responseURL ? new URL(xhr.responseURL, window.location.href).origin : window.location.origin;
+            resolve({
+              ok: xhr.status >= 200 && xhr.status < 300,
+              status: xhr.status,
+              statusText: xhr.statusText || '',
+              bodyText: xhr.responseText || '',
+              redirectedOutsideOrigin: responseOrigin !== window.location.origin,
+            });
           };
-          if (typeof errJson.detail === 'string') {
-            serverDetail = errJson.detail;
-          } else if (Array.isArray(errJson.detail) && errJson.detail.length > 0) {
-            serverDetail = errJson.detail
-              .map((d) => {
-                const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : '';
-                return field ? `${field}: ${d.msg || 'invalid'}` : d.msg || '';
-              })
-              .filter(Boolean)
-              .join('; ');
+          xhr.onerror = () => reject(new TypeError('Failed to reach report service (network error)'));
+          xhr.ontimeout = () => reject(new DOMException('Request timed out', 'AbortError'));
+          xhr.send(serializedBody);
+        });
+
+      const executeDprRequest = async (): Promise<Response> =>
+        fetch(dprEndpoint, {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          redirect: 'manual',
+          body: serializedBody,
+          signal: controller.signal,
+        });
+
+      let response: Response | null = null;
+      let xhrFallbackResult: {
+        ok: boolean;
+        status: number;
+        statusText: string;
+        bodyText: string;
+        redirectedOutsideOrigin: boolean;
+      } | null = null;
+
+      let lastNetworkError: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const candidate = await executeDprRequest();
+          if (candidate.type === 'opaqueredirect' || candidate.status === 0) {
+            window.clearTimeout(timeoutId);
+            setFormError(
+              language === 'kn'
+                ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಸೆಷನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+                : language === 'hi'
+                  ? 'प्रीव्यू सत्र समाप्त हो गया है या ब्राउज़र कुकी ब्लॉक है। कृपया पेज रीफ्रेश करें और फिर से प्रयास करें।'
+                  : 'Your preview session expired or was redirected. Please refresh the page and submit again.'
+            );
+            setIsSubmitting(false);
+            return;
           }
-        } catch {
-          // Ignore non-JSON error body
+          if (
+            (candidate.status === 502 || candidate.status === 503 || candidate.status === 504) &&
+            attempt < 2
+          ) {
+            await new Promise((resolve) => window.setTimeout(resolve, 600 * (attempt + 1)));
+            continue;
+          }
+          response = candidate;
+          break;
+        } catch (attemptErr) {
+          if (attemptErr instanceof DOMException && attemptErr.name === 'AbortError') {
+            throw attemptErr;
+          }
+          lastNetworkError = attemptErr;
+          if (attempt < 2) {
+            await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
+          }
         }
-        setFormError(getFriendlyApiError(language, response.status, serverDetail));
-        setIsSubmitting(false);
-        return;
       }
 
-      const data = (await response.json()) as DPRGenerateResponse;
-      if (!data?.audit_seal?.audit_id || !data?.financial_analysis) {
-        setFormError(getFriendlyApiError(language, 500));
-        setIsSubmitting(false);
-        return;
+      if (!response) {
+        // Fallback to XMLHttpRequest if fetch() was blocked/reset by iframe wrapper
+        try {
+          xhrFallbackResult = await postViaXhr();
+        } catch (xhrErr) {
+          throw lastNetworkError instanceof Error ? lastNetworkError : xhrErr;
+        }
       }
 
-      window.sessionStorage.setItem('graminartha_report_data', JSON.stringify(data));
-      setIsSubmitting(false);
-      navigate(`/report/${encodeURIComponent(data.audit_seal.audit_id)}`);
-    } catch {
       window.clearTimeout(timeoutId);
-      setFormError(getFriendlyApiError(language));
+
+      if (xhrFallbackResult?.redirectedOutsideOrigin) {
+        setFormError(
+          language === 'kn'
+            ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಸೆಷನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : language === 'hi'
+              ? 'प्रीव्यू सत्र समाप्त हो गया है। कृपया पेज रीफ्रेश करें और फिर से प्रयास करें।'
+              : 'Your preview session expired or was redirected. Please refresh the page and submit again.'
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      const resOk = response ? response.ok : Boolean(xhrFallbackResult?.ok);
+      const resStatus = response ? response.status : (xhrFallbackResult?.status ?? 500);
+      const resStatusText = response ? response.statusText : (xhrFallbackResult?.statusText ?? '');
+      const rawBodyText = response
+        ? await response.text().catch(() => '')
+        : (xhrFallbackResult?.bodyText ?? '');
+
+      if (!resOk) {
+        let serverDetail = '';
+        if (rawBodyText) {
+          try {
+            const errJson = JSON.parse(rawBodyText) as {
+              detail?: string | Array<{ msg?: string; loc?: string[] }>;
+              error?: string;
+              message?: string;
+            };
+            if (typeof errJson.detail === 'string') {
+              serverDetail = errJson.detail;
+            } else if (Array.isArray(errJson.detail) && errJson.detail.length > 0) {
+              serverDetail = errJson.detail
+                .map((d) => {
+                  const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : '';
+                  return field ? `${field}: ${d.msg || 'invalid'}` : d.msg || '';
+                })
+                .filter(Boolean)
+                .join('; ');
+            } else if (typeof errJson.error === 'string') {
+              serverDetail = errJson.error;
+            } else if (typeof errJson.message === 'string') {
+              serverDetail = errJson.message;
+            }
+          } catch {
+            serverDetail = `HTTP ${resStatus} ${resStatusText || 'Server error'}`.trim();
+          }
+        } else {
+          serverDetail = `HTTP ${resStatus} ${resStatusText || 'Server error'}`.trim();
+        }
+        setFormError(getFriendlyApiError(language, resStatus, serverDetail));
+        setIsSubmitting(false);
+        return;
+      }
+
+      let data: DPRGenerateResponse;
+      try {
+        data = JSON.parse(rawBodyText) as DPRGenerateResponse;
+      } catch {
+        setFormError(
+          getFriendlyApiError(
+            language,
+            resStatus,
+            'Unexpected response format from report service. Please refresh and try again.'
+          )
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!data?.audit_seal?.audit_id || !data?.financial_analysis) {
+        setFormError(getFriendlyApiError(language, 500, 'Incomplete DPR response payload.'));
+        setIsSubmitting(false);
+        return;
+      }
+
+      try {
+        window.sessionStorage.setItem('graminartha_report_data', JSON.stringify(data));
+      } catch {
+        // Ignore storage quota / iframe restrictions; ReportPage receives full report via router state
+      }
+      setIsSubmitting(false);
+      const targetPath = `/report/${encodeURIComponent(data.audit_seal.audit_id)}`;
+      try {
+        navigate(targetPath, {
+          state: { generatedReport: data, localPii },
+        });
+      } catch {
+        navigate(targetPath);
+      }
+    } catch (err) {
+      window.clearTimeout(timeoutId);
+      console.error('[DPR submit error]:', err);
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+      const rawErrMsg = err instanceof Error ? err.message.trim() : '';
+      const helpfulMsg =
+        !isTimeout && /failed to fetch/i.test(rawErrMsg)
+          ? 'Connection to report server was interrupted. Please refresh the page once and try again.'
+          : rawErrMsg;
+      setFormError(getFriendlyApiError(language, undefined, helpfulMsg || undefined, isTimeout));
       setIsSubmitting(false);
     }
   };

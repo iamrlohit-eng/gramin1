@@ -2,13 +2,15 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthSession, LoginRecordItem, ReportHistoryResponse } from '../types/dpr';
+import { disconnectGmailGoogle, signInBasicWithGoogle } from '../lib/gmailWorkspace';
 
 interface AuthConfig {
   supabaseConfigured: boolean;
   supabaseUrl: string | null;
   supabasePublishableKey: string | null;
+  firebaseConfigured?: boolean;
   googleEnabled: boolean;
-  googleMode?: 'direct' | 'supabase' | 'disabled';
+  googleMode?: 'firebase' | 'direct' | 'supabase' | 'disabled';
   emailEnabled: boolean;
 }
 
@@ -40,21 +42,6 @@ const MUTATION_HEADERS: Record<string, string> = {
   'X-Requested-With': 'GraminArthaApp',
 };
 
-function isTrustedPopupOrigin(origin: string): boolean {
-  if (typeof window !== 'undefined' && origin === window.location.origin) {
-    return true;
-  }
-  try {
-    const parsed = new URL(origin);
-    if (parsed.hostname.endsWith('.run.app')) {
-      return parsed.protocol === 'https:';
-    }
-    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-  } catch {
-    return false;
-  }
-}
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -68,60 +55,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     googleMode: 'disabled',
     emailEnabled: true,
   });
-  const prefetchedGoogleUrlRef = useRef<string | null>(null);
   const supabaseClientRef = useRef<SupabaseClient | null>(null);
 
   const applyServerSession = useCallback((nextSession: AuthSession, nextToken: string) => {
     setSession(nextSession);
     setToken(nextToken);
   }, []);
-
-  const exchangeSupabaseToken = useCallback(
-    async (
-      accessToken: string,
-      termsAccepted = false
-    ): Promise<{ ok: boolean; error?: string }> => {
-      const res = await fetch('/api/auth/supabase-session', {
-        method: 'POST',
-        headers: MUTATION_HEADERS,
-        credentials: 'include',
-        body: JSON.stringify({ access_token: accessToken, termsAccepted }),
-      });
-      const data = (await res.json()) as {
-        session?: AuthSession;
-        token?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.session || !data.token) {
-        return { ok: false, error: data.error || 'Unable to verify Google login session.' };
-      }
-      applyServerSession(data.session, data.token);
-      return { ok: true };
-    },
-    [applyServerSession]
-  );
-
-  const redeemGoogleTicket = useCallback(
-    async (ticket: string, termsAccepted = false): Promise<{ ok: boolean; error?: string }> => {
-      const res = await fetch('/api/auth/google/complete', {
-        method: 'POST',
-        headers: MUTATION_HEADERS,
-        credentials: 'include',
-        body: JSON.stringify({ ticket, termsAccepted }),
-      });
-      const data = (await res.json()) as {
-        session?: AuthSession;
-        token?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.session || !data.token) {
-        return { ok: false, error: data.error || 'Unable to complete Google sign-in.' };
-      }
-      applyServerSession(data.session, data.token);
-      return { ok: true };
-    },
-    [applyServerSession]
-  );
 
   useEffect(() => {
     let active = true;
@@ -141,7 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
-        // 2. Fetch public Supabase config & provider status
+        // 2. Fetch public auth config & provider status
         const cfgRes = await fetch('/api/auth/config');
         if (cfgRes.ok && active) {
           const cfg = (await cfgRes.json()) as AuthConfig;
@@ -156,18 +95,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 persistSession: false,
               },
             });
-          }
-
-          if (cfg.googleEnabled) {
-            const callbackUrl = `${window.location.origin}/auth/callback`;
-            const urlRes = await fetch(
-              `/api/auth/google/url?redirectTo=${encodeURIComponent(callbackUrl)}`,
-              { credentials: 'include' }
-            );
-            if (urlRes.ok && active) {
-              const urlData = (await urlRes.json()) as { url?: string };
-              prefetchedGoogleUrlRef.current = urlData.url || null;
-            }
           }
         }
       } catch {
@@ -203,115 +130,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithGoogle = async (
     termsAccepted = false
   ): Promise<{ error?: string; cancelled?: boolean }> => {
-    const callbackUrl = `${window.location.origin}/auth/callback`;
-    let authUrl = prefetchedGoogleUrlRef.current || '';
-
-    if (!authUrl) {
-      const urlRes = await fetch(
-        `/api/auth/google/url?redirectTo=${encodeURIComponent(callbackUrl)}`,
-        { credentials: 'include', cache: 'no-store' }
-      );
-      const urlData = (await urlRes.json()) as { url?: string; error?: string };
-      if (!urlRes.ok || !urlData.url) {
+    try {
+      const { idToken } = await signInBasicWithGoogle();
+      const res = await fetch('/api/auth/firebase-session', {
+        method: 'POST',
+        headers: MUTATION_HEADERS,
+        credentials: 'include',
+        body: JSON.stringify({ idToken, termsAccepted }),
+      });
+      const data = (await res.json()) as {
+        session?: AuthSession;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.session || !data.token) {
+        return { error: data.error || 'Unable to verify Google sign-in session.' };
+      }
+      applyServerSession(data.session, data.token);
+      return {};
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return { cancelled: true };
+      }
+      if (code === 'auth/popup-blocked') {
         return {
-          error:
-            urlData.error ||
-            'Google Sign-In is not enabled yet. Check your Google OAuth credentials in Settings -> Secrets or Supabase Authentication -> Providers -> Google.',
+          error: 'Popup window was blocked. Please allow popups for this site and try Google Sign-In again.',
         };
       }
-      authUrl = urlData.url;
-    } else {
-      // Clear single-use signed state URL after consuming it (do NOT fetch a replacement while popup is in-flight,
-      // otherwise the new response overwrites the OAuth state cookie before /auth/callback completes)
-      prefetchedGoogleUrlRef.current = null;
-    }
-
-    const popup = window.open(
-      authUrl,
-      'graminartha_google_oauth',
-      'width=520,height=680,menubar=no,toolbar=no'
-    );
-
-    if (!popup) {
+      if (code === 'auth/unauthorized-domain') {
+        return {
+          error: `Domain ${window.location.hostname} must be added to Firebase Authentication -> Settings -> Authorized domains, or continue with Instant Guest Access / Email sign-in.`,
+        };
+      }
       return {
-        error: 'Popup window was blocked. Please allow popups for this site and try Google Sign-In again.',
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Google Sign-In could not be completed. Please try again.',
       };
     }
-
-    const warmNextGoogleUrl = () => {
-      void fetch(`/api/auth/google/url?redirectTo=${encodeURIComponent(callbackUrl)}`, {
-        credentials: 'include',
-        cache: 'no-store',
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { url?: string } | null) => {
-          if (d?.url) prefetchedGoogleUrlRef.current = d.url;
-        })
-        .catch(() => undefined);
-    };
-
-    return new Promise((resolve) => {
-      let settled = false;
-
-      const cleanup = () => {
-        window.removeEventListener('message', handleMessage);
-        window.clearInterval(pollTimer);
-      };
-
-      const handleMessage = async (event: MessageEvent) => {
-        if (!isTrustedPopupOrigin(event.origin)) return;
-        const payload = event.data as
-          | { type?: string; access_token?: string; ticket?: string; error?: string }
-          | undefined;
-        if (!payload?.type) return;
-
-        if (payload.type === 'SUPABASE_OAUTH_ERROR') {
-          settled = true;
-          cleanup();
-          warmNextGoogleUrl();
-          resolve({ error: payload.error || 'Google authentication was cancelled or failed.' });
-          return;
-        }
-
-        if (payload.type === 'SUPABASE_OAUTH_SUCCESS') {
-          settled = true;
-          cleanup();
-          if (payload.ticket) {
-            const completed = await redeemGoogleTicket(payload.ticket, termsAccepted);
-            if (!completed.ok) {
-              warmNextGoogleUrl();
-              resolve({ error: completed.error });
-              return;
-            }
-            resolve({});
-            return;
-          }
-          if (payload.access_token) {
-            const exchanged = await exchangeSupabaseToken(payload.access_token, termsAccepted);
-            if (!exchanged.ok) {
-              warmNextGoogleUrl();
-              resolve({ error: exchanged.error });
-              return;
-            }
-            resolve({});
-            return;
-          }
-          warmNextGoogleUrl();
-          resolve({ error: 'Google sign-in completed without a verification token.' });
-        }
-      };
-
-      window.addEventListener('message', handleMessage);
-
-      const pollTimer = window.setInterval(() => {
-        if (popup.closed && !settled) {
-          settled = true;
-          cleanup();
-          warmNextGoogleUrl();
-          resolve({ cancelled: true });
-        }
-      }, 400);
-    });
   };
 
   const signInWithEmail = async (
@@ -385,6 +246,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (supabaseClientRef.current) {
         await supabaseClientRef.current.auth.signOut();
       }
+      await disconnectGmailGoogle().catch(() => undefined);
     } finally {
       setSession(null);
       setToken(null);

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -10,6 +11,7 @@ import session from 'express-session';
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { generateFullDprInNode, validateAdvisorRequest } from './server/dprPipeline.ts';
 
 declare module 'express-session' {
@@ -21,6 +23,123 @@ declare module 'express-session' {
 
 dotenv.config();
 
+const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
+const genAI = geminiApiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
+
+const SUPPORT_INQUIRY_EMAIL = 'aparajithag123@gmail.com';
+
+const FIREBASE_APPLET_CONFIG_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'firebase-applet-config.json'
+);
+let firebaseProjectId = 'athletic-dreamer-5q7xb';
+try {
+  if (fs.existsSync(FIREBASE_APPLET_CONFIG_PATH)) {
+    const rawCfg = JSON.parse(fs.readFileSync(FIREBASE_APPLET_CONFIG_PATH, 'utf8')) as {
+      projectId?: string;
+    };
+    if (rawCfg.projectId) {
+      firebaseProjectId = rawCfg.projectId.trim();
+    }
+  }
+} catch {
+  // Use default project ID fallback
+}
+
+let cachedFirebaseCerts: Record<string, string> = {};
+let cachedFirebaseCertsExp = 0;
+
+async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+  if (cachedFirebaseCertsExp > Date.now() && Object.keys(cachedFirebaseCerts).length > 0) {
+    return cachedFirebaseCerts;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+    { signal: AbortSignal.timeout(8000) }
+  );
+  if (!resp.ok) {
+    throw new Error(`Unable to fetch Firebase public keys (HTTP ${resp.status}).`);
+  }
+  const certs = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Math.min(Number(maxAgeMatch[1]), 3600) : 1800;
+  cachedFirebaseCerts = certs;
+  cachedFirebaseCertsExp = Date.now() + maxAgeSec * 1000;
+  return certs;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<{
+  uid: string;
+  email: string;
+  name: string;
+} | null> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  let header: { alg?: string; kid?: string };
+  let payload: {
+    aud?: string;
+    iss?: string;
+    sub?: string;
+    exp?: number;
+    iat?: number;
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+  };
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (header.alg !== 'RS256' || !header.kid) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    payload.aud !== firebaseProjectId ||
+    payload.iss !== `https://securetoken.google.com/${firebaseProjectId}` ||
+    !payload.sub ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > nowSec + 300 ||
+    !payload.email ||
+    payload.email_verified === false
+  ) {
+    return null;
+  }
+
+  const certs = await getFirebasePublicCerts();
+  const certPem = certs[header.kid];
+  if (!certPem) return null;
+
+  const signatureValid = crypto
+    .createVerify('RSA-SHA256')
+    .update(`${headerB64}.${payloadB64}`)
+    .verify(certPem, Buffer.from(sigB64, 'base64url'));
+
+  if (!signatureValid) return null;
+
+  const cleanEmail = payload.email.trim().toLowerCase();
+  return {
+    uid: payload.sub,
+    email: cleanEmail,
+    name: (payload.name || cleanEmail.split('@')[0] || 'Gram One Operator').trim(),
+  };
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -31,12 +150,48 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const OAUTH_STATE_TTL_MS = 1000 * 60 * 10; // 10 minutes
 const OAUTH_TICKET_TTL_MS = 1000 * 60 * 2; // 2 minutes
 
-// Use configured SESSION_SECRET; in development fall back to a stable default so restarts do not invalidate active OAuth state cookies
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  (process.env.NODE_ENV === 'production'
-    ? crypto.randomBytes(32).toString('hex')
-    : 'graminartha-dev-session-secret');
+function resolveSessionSecret(): string {
+  const configured = (process.env.SESSION_SECRET || '').trim();
+  if (configured) return configured;
+
+  // Derive a stable per-deployment secret from configured environment secrets or a persisted tmp key
+  const entropyParts = [
+    process.env.GEMINI_API_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.GROQ_API_KEY,
+    firebaseProjectId,
+  ]
+    .map((v) => (v || '').trim())
+    .filter(Boolean);
+
+  if (entropyParts.length >= 2) {
+    return crypto
+      .createHmac('sha256', 'graminartha-session-key-v1')
+      .update(entropyParts.join('|'))
+      .digest('hex');
+  }
+
+  const tmpSecretPath = path.join(os.tmpdir(), '.graminartha_session_secret');
+  try {
+    if (fs.existsSync(tmpSecretPath)) {
+      const saved = fs.readFileSync(tmpSecretPath, 'utf8').trim();
+      if (saved.length >= 32) return saved;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(tmpSecretPath, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return process.env.NODE_ENV === 'production'
+      ? crypto
+          .createHmac('sha256', 'graminartha-ephemeral-v1')
+          .update(`${firebaseProjectId}|${__dirname}`)
+          .digest('hex')
+      : 'graminartha-dev-session-secret';
+  }
+}
+
+const SESSION_SECRET = resolveSessionSecret();
 
 function normalizeSupabaseUrl(raw?: string): string {
   const trimmed = (raw || '').trim();
@@ -197,65 +352,92 @@ interface ReportHistoryRecord {
 }
 
 const GENERATED_PDFS_DIR = path.resolve(__dirname, 'backend', 'generated_pdfs');
+const TMP_PDFS_DIR = path.join(os.tmpdir(), 'graminartha_pdfs');
 const VERIFIED_SEALS_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'verified_seals.json');
+const TMP_VERIFIED_SEALS_JSON_PATH = path.join(TMP_PDFS_DIR, 'verified_seals.json');
 const USER_CONSENTS_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'user_consents.json');
+const TMP_USER_CONSENTS_JSON_PATH = path.join(TMP_PDFS_DIR, 'user_consents.json');
 const REPORT_HISTORY_JSON_PATH = path.join(GENERATED_PDFS_DIR, 'report_history.json');
+const TMP_REPORT_HISTORY_JSON_PATH = path.join(TMP_PDFS_DIR, 'report_history.json');
 const VERIFIED_REPORTS_STORE = new Map<string, AuditSealRecord>();
 const USER_CONSENTS_STORE = new Map<string, UserConsentRecord>();
 const REPORT_HISTORY_LIST: ReportHistoryRecord[] = [];
 
-function loadUserConsentsFromDisk(): void {
-  if (!fs.existsSync(USER_CONSENTS_JSON_PATH)) return;
-  try {
-    const raw = fs.readFileSync(USER_CONSENTS_JSON_PATH, 'utf8');
-    const parsed = JSON.parse(raw) as Record<string, UserConsentRecord>;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-    for (const [uid, rec] of Object.entries(parsed)) {
-      if (rec && typeof rec === 'object' && rec.accepted) {
-        USER_CONSENTS_STORE.set(uid, rec);
-      }
+function writeJsonWithFallback(primaryPath: string, fallbackPath: string, payload: unknown): void {
+  const serialized = JSON.stringify(payload, null, 2);
+  for (const target of [primaryPath, fallbackPath]) {
+    try {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, serialized, 'utf8');
+      return;
+    } catch {
+      // Try next writable directory
     }
-  } catch (err) {
-    console.warn('[UserConsents load warning]:', err instanceof Error ? err.message : err);
+  }
+}
+
+function loadUserConsentsFromDisk(): void {
+  for (const target of [USER_CONSENTS_JSON_PATH, TMP_USER_CONSENTS_JSON_PATH]) {
+    if (!fs.existsSync(target)) continue;
+    try {
+      const raw = fs.readFileSync(target, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, UserConsentRecord>;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+      for (const [uid, rec] of Object.entries(parsed)) {
+        if (rec && typeof rec === 'object' && rec.accepted) {
+          USER_CONSENTS_STORE.set(uid, rec);
+        }
+      }
+    } catch (err) {
+      console.warn('[UserConsents load warning]:', err instanceof Error ? err.message : err);
+    }
   }
 }
 
 function saveUserConsentsToDisk(): void {
-  try {
-    fs.mkdirSync(GENERATED_PDFS_DIR, { recursive: true });
-    const obj: Record<string, UserConsentRecord> = {};
-    for (const [k, v] of USER_CONSENTS_STORE.entries()) {
-      obj[k] = v;
-    }
-    fs.writeFileSync(USER_CONSENTS_JSON_PATH, JSON.stringify(obj, null, 2), 'utf8');
-  } catch (err) {
-    console.warn('[UserConsents save warning]:', err instanceof Error ? err.message : err);
+  const obj: Record<string, UserConsentRecord> = {};
+  for (const [k, v] of USER_CONSENTS_STORE.entries()) {
+    obj[k] = v;
   }
+  writeJsonWithFallback(USER_CONSENTS_JSON_PATH, TMP_USER_CONSENTS_JSON_PATH, obj);
 }
 
 function loadReportHistoryFromDisk(): void {
-  if (!fs.existsSync(REPORT_HISTORY_JSON_PATH)) return;
-  try {
-    const raw = fs.readFileSync(REPORT_HISTORY_JSON_PATH, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return;
-    for (const item of parsed) {
-      if (item && typeof item === 'object' && typeof item.audit_id === 'string') {
-        REPORT_HISTORY_LIST.push(item as ReportHistoryRecord);
+  const seenAuditIds = new Set<string>();
+  for (const target of [REPORT_HISTORY_JSON_PATH, TMP_REPORT_HISTORY_JSON_PATH]) {
+    if (!fs.existsSync(target)) continue;
+    try {
+      const raw = fs.readFileSync(target, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) continue;
+      for (const item of parsed) {
+        if (
+          item &&
+          typeof item === 'object' &&
+          typeof item.audit_id === 'string' &&
+          !seenAuditIds.has(item.audit_id)
+        ) {
+          seenAuditIds.add(item.audit_id);
+          REPORT_HISTORY_LIST.push(item as ReportHistoryRecord);
+        }
       }
+    } catch (err) {
+      console.warn('[ReportHistory load warning]:', err instanceof Error ? err.message : err);
     }
-  } catch (err) {
-    console.warn('[ReportHistory load warning]:', err instanceof Error ? err.message : err);
   }
 }
 
 function saveReportHistoryToDisk(): void {
-  try {
-    fs.mkdirSync(GENERATED_PDFS_DIR, { recursive: true });
-    fs.writeFileSync(REPORT_HISTORY_JSON_PATH, JSON.stringify(REPORT_HISTORY_LIST, null, 2), 'utf8');
-  } catch (err) {
-    console.warn('[ReportHistory save warning]:', err instanceof Error ? err.message : err);
-  }
+  // Keep full_report payloads on the latest 150 records so disk JSON stays fast and compact
+  const fullPayloadThreshold = Math.max(0, REPORT_HISTORY_LIST.length - 150);
+  const compactList = REPORT_HISTORY_LIST.map((item, idx) => {
+    if (idx < fullPayloadThreshold && item.full_report) {
+      const { full_report: _trimmed, ...metaOnly } = item;
+      return metaOnly;
+    }
+    return item;
+  });
+  writeJsonWithFallback(REPORT_HISTORY_JSON_PATH, TMP_REPORT_HISTORY_JSON_PATH, compactList);
 }
 
 loadUserConsentsFromDisk();
@@ -354,24 +536,30 @@ async function recordGeneratedReport(
 
   if (supabaseAdmin) {
     try {
-      await supabaseAdmin.from('report_history').insert({
-        id: record.id,
-        sequence_number: record.sequence_number,
-        user_id: record.user_id,
-        user_identifier: record.user_identifier,
-        auth_method: record.auth_method,
-        audit_id: record.audit_id,
-        business_type: record.business_type,
-        district: record.district,
-        scheme_name: record.scheme_name,
-        total_cost: record.total_cost,
-        subsidy_amount: record.subsidy_amount,
-        bank_loan: record.bank_loan,
-        dscr: record.dscr,
-        pdf_url: record.pdf_url,
-        previous_audit_id: record.previous_audit_id,
-        created_at: record.created_at,
-      });
+      const insertPromise = Promise.resolve(
+        supabaseAdmin.from('report_history').insert({
+          id: record.id,
+          sequence_number: record.sequence_number,
+          user_id: record.user_id,
+          user_identifier: record.user_identifier,
+          auth_method: record.auth_method,
+          audit_id: record.audit_id,
+          business_type: record.business_type,
+          district: record.district,
+          scheme_name: record.scheme_name,
+          total_cost: record.total_cost,
+          subsidy_amount: record.subsidy_amount,
+          bank_loan: record.bank_loan,
+          dscr: record.dscr,
+          pdf_url: record.pdf_url,
+          previous_audit_id: record.previous_audit_id,
+          created_at: record.created_at,
+        })
+      ).catch(() => undefined);
+      await Promise.race([
+        insertPromise,
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
     } catch {
       // Optional Supabase table may not exist; disk JSON remains authoritative fallback
     }
@@ -419,21 +607,23 @@ function normalizeAuditSealRecord(raw: Record<string, unknown>): AuditSealRecord
 }
 
 function loadVerifiedSealsFromDisk(): void {
-  if (!fs.existsSync(VERIFIED_SEALS_JSON_PATH)) return;
-  try {
-    const raw = fs.readFileSync(VERIFIED_SEALS_JSON_PATH, 'utf8');
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-    for (const [key, val] of Object.entries(parsed)) {
-      if (val && typeof val === 'object' && !Array.isArray(val)) {
-        const normalized = normalizeAuditSealRecord(val as Record<string, unknown>);
-        if (normalized) {
-          VERIFIED_REPORTS_STORE.set(key.trim().toUpperCase(), normalized);
+  for (const sealsPath of [VERIFIED_SEALS_JSON_PATH, TMP_VERIFIED_SEALS_JSON_PATH]) {
+    if (!fs.existsSync(sealsPath)) continue;
+    try {
+      const raw = fs.readFileSync(sealsPath, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+      for (const [key, val] of Object.entries(parsed)) {
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          const normalized = normalizeAuditSealRecord(val as Record<string, unknown>);
+          if (normalized) {
+            VERIFIED_REPORTS_STORE.set(key.trim().toUpperCase(), normalized);
+          }
         }
       }
+    } catch (err) {
+      console.warn('[VerifiedSeals load warning]:', err instanceof Error ? err.message : err);
     }
-  } catch (err) {
-    console.warn('[VerifiedSeals load warning]:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -962,15 +1152,34 @@ async function startServer() {
   const authRateLimit = createRateLimiter('auth', 30, 60_000);
   const verifyRateLimit = createRateLimiter('verify', 40, 60_000);
   const contactRateLimit = createRateLimiter('contact', 10, 60_000);
+  const chatRateLimit = createRateLimiter('chat', 30, 60_000);
 
   function resolveAppOrigin(req: Request): string {
-    const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
-    if (envOrigin) return envOrigin;
-    const protoHeader = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-    const proto = protoHeader.split(',')[0].trim();
     const hostHeader =
       (req.headers['x-forwarded-host'] as string) || req.get('host') || `localhost:${PORT}`;
     const host = hostHeader.split(',')[0].trim();
+    const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    if (envOrigin) {
+      try {
+        const envHost = new URL(envOrigin).host;
+        if (!host || host === envHost || host.startsWith('localhost') || host.startsWith('127.0.0.1')) {
+          return envOrigin;
+        }
+      } catch {
+        return envOrigin;
+      }
+    }
+    const protoHeader = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
+    let proto = protoHeader.split(',')[0].trim();
+    const reqOrigin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+    if (
+      reqOrigin.startsWith('https://') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.web.app') ||
+      host.endsWith('.firebaseapp.com')
+    ) {
+      proto = 'https';
+    }
     return `${proto}://${host}`;
   }
 
@@ -999,19 +1208,30 @@ async function startServer() {
     .trim()
     .replace(/\/+$/, '');
 
+  let pythonProbeUnavailableUntil = 0;
+
   async function resolveActivePythonBackend(): Promise<string | null> {
+    if (!configuredPythonUrl && Date.now() < pythonProbeUnavailableUntil) {
+      return null;
+    }
     const candidate = configuredPythonUrl || 'http://127.0.0.1:8000';
     try {
       const probe = await fetch(`${candidate}/health`, {
-        signal: AbortSignal.timeout(configuredPythonUrl ? 1200 : 350),
+        signal: AbortSignal.timeout(configuredPythonUrl ? 1200 : 300),
       });
-      if (!probe.ok) return null;
+      if (!probe.ok) {
+        if (!configuredPythonUrl) pythonProbeUnavailableUntil = Date.now() + 60_000;
+        return null;
+      }
       const body = (await probe.json()) as { status?: string; service?: string };
       if (body?.status === 'ok' && body?.service === 'GraminArtha AI') {
         return candidate;
       }
     } catch {
       // FastAPI service not running locally; Node DPR pipeline handles request directly
+    }
+    if (!configuredPythonUrl) {
+      pythonProbeUnavailableUntil = Date.now() + 60_000;
     }
     return null;
   }
@@ -1020,10 +1240,17 @@ async function startServer() {
   app.use(['/api', '/static'], (req, res, next) => {
     const origin = req.headers.origin;
     const requestOrigin = resolveAppOrigin(req);
+    const forwardedHost = ((req.headers['x-forwarded-host'] as string) || req.get('host') || '')
+      .split(',')[0]
+      .trim();
     const allowedOrigins = new Set([
       'http://localhost:3000',
       'http://127.0.0.1:3000',
+      'http://localhost:8080',
+      'http://127.0.0.1:8080',
       requestOrigin,
+      forwardedHost ? `https://${forwardedHost}` : '',
+      forwardedHost ? `http://${forwardedHost}` : '',
       (process.env.APP_URL || '').replace(/\/+$/, ''),
     ]);
     if (origin && allowedOrigins.has(origin.replace(/\/+$/, ''))) {
@@ -1042,7 +1269,12 @@ async function startServer() {
 
   // Public health check & technical SEO endpoints (robots.txt + dynamic sitemap.xml)
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'GraminArtha AI', timestamp: new Date().toISOString() });
+    res.json({
+      status: 'ok',
+      service: 'GraminArtha AI',
+      geminiConfigured: Boolean(geminiApiKey),
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.get('/robots.txt', (req, res) => {
@@ -1111,7 +1343,11 @@ async function startServer() {
     }
 
     const safePath = path.resolve(GENERATED_PDFS_DIR, rawName);
-    if (!safePath.startsWith(`${GENERATED_PDFS_DIR}${path.sep}`)) {
+    const safeTmpPath = path.resolve(TMP_PDFS_DIR, rawName);
+    if (
+      !safePath.startsWith(`${GENERATED_PDFS_DIR}${path.sep}`) ||
+      !safeTmpPath.startsWith(`${TMP_PDFS_DIR}${path.sep}`)
+    ) {
       res.status(403).json({ detail: 'Access denied.' });
       return;
     }
@@ -1132,11 +1368,16 @@ async function startServer() {
       }
     };
 
-    if (fs.existsSync(safePath)) {
+    const existingPdfPath = fs.existsSync(safePath)
+      ? safePath
+      : fs.existsSync(safeTmpPath)
+        ? safeTmpPath
+        : null;
+    if (existingPdfPath) {
       markPdfDownloaded();
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${rawName}"`);
-      res.sendFile(safePath);
+      res.sendFile(existingPdfPath);
       return;
     }
 
@@ -1180,25 +1421,25 @@ async function startServer() {
       return;
     }
 
-    const protoHeader = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-    const proto = protoHeader.split(',')[0].trim();
-    const hostHeader =
-      (req.headers['x-forwarded-host'] as string) || req.get('host') || `localhost:${PORT}`;
-    const host = hostHeader.split(',')[0].trim();
-    const appOrigin = (process.env.APP_URL || '').replace(/\/+$/, '') || `${proto}://${host}`;
+    const appOrigin = resolveAppOrigin(req);
 
     const attachHistoryMeta = async (payload: Record<string, unknown>) => {
       if (!session) return payload;
-      const recorded = await recordGeneratedReport(session, validation.data.user_query, payload);
-      if (!recorded) return payload;
-      return {
-        ...payload,
-        history_meta: {
-          sequence_number: recorded.sequence_number,
-          previous_audit_id: recorded.previous_audit_id,
-          created_at: recorded.created_at,
-        },
-      };
+      try {
+        const recorded = await recordGeneratedReport(session, validation.data.user_query, payload);
+        if (!recorded) return payload;
+        return {
+          ...payload,
+          history_meta: {
+            sequence_number: recorded.sequence_number,
+            previous_audit_id: recorded.previous_audit_id,
+            created_at: recorded.created_at,
+          },
+        };
+      } catch (histErr) {
+        console.warn('[History attach warning]:', histErr instanceof Error ? histErr.message : histErr);
+        return payload;
+      }
     };
 
     const pythonUrl = await resolveActivePythonBackend();
@@ -1441,16 +1682,24 @@ async function startServer() {
 </html>`);
   });
 
-  // Public Supabase client config & provider readiness (never returns secret keys)
+  // Public client auth config & provider readiness (never returns secret keys)
   app.get('/api/auth/config', async (_req, res) => {
     const settings = await getSupabaseAuthSettings();
     const directCreds = hasValidDirectGoogleCredentials();
+    const firebaseReady = Boolean(firebaseProjectId && fs.existsSync(FIREBASE_APPLET_CONFIG_PATH));
     res.json({
       supabaseConfigured: Boolean(supabaseUrl && supabasePublishableKey),
       supabaseUrl: supabaseUrl || null,
       supabasePublishableKey: supabasePublishableKey || null,
-      googleEnabled: directCreds.valid || settings.google,
-      googleMode: directCreds.valid ? 'direct' : settings.google ? 'supabase' : 'disabled',
+      firebaseConfigured: firebaseReady,
+      googleEnabled: firebaseReady || directCreds.valid || settings.google,
+      googleMode: firebaseReady
+        ? 'firebase'
+        : directCreds.valid
+          ? 'direct'
+          : settings.google
+            ? 'supabase'
+            : 'disabled',
       emailEnabled: settings.email,
     });
   });
@@ -1696,6 +1945,55 @@ async function startServer() {
     const loginRecord = await trackLoginRecord(req, session);
     setSessionCookie(req, res, token);
     res.json({ token, session, loginRecord });
+  });
+
+  // Verify Firebase Auth Google ID Token (avoids server-side /auth/callback redirect_uri_mismatch)
+  app.post('/api/auth/firebase-session', verifyMutationOrigin, async (req, res) => {
+    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+    const termsAcceptedReq = req.body?.termsAccepted === true;
+    if (!idToken || idToken.length > 8192) {
+      res.status(400).json({ error: 'Valid Firebase ID token is required.' });
+      return;
+    }
+
+    try {
+      const verified = await verifyFirebaseIdToken(idToken);
+      if (!verified) {
+        res.status(401).json({ error: 'Invalid or expired Google/Firebase sign-in token.' });
+        return;
+      }
+
+      const userId = await resolveOrCreateEmailUser(verified.email, verified.name);
+      const priorConsent = USER_CONSENTS_STORE.get(userId);
+      const accepted = termsAcceptedReq || Boolean(priorConsent?.accepted);
+      const acceptedAt = termsAcceptedReq
+        ? new Date().toISOString()
+        : priorConsent?.accepted_at;
+
+      const session: ServerSessionPayload = {
+        userId,
+        role: 'csc_operator',
+        authMethod: 'google',
+        identifier: verified.email,
+        operatorName: verified.name,
+        operatorEmail: verified.email,
+        termsAccepted: accepted,
+        termsAcceptedAt: acceptedAt,
+        exp: Date.now() + SESSION_TTL_MS,
+      };
+
+      if (termsAcceptedReq) {
+        recordUserConsent(session, acceptedAt);
+      }
+
+      const token = signSessionToken(session);
+      const loginRecord = await trackLoginRecord(req, session);
+      setSessionCookie(req, res, token);
+      res.json({ token, session, loginRecord });
+    } catch (err) {
+      console.error('[Firebase session verify error]:', err instanceof Error ? err.message : err);
+      res.status(502).json({ error: 'Unable to verify Google sign-in right now. Please try again.' });
+    }
   });
 
   // Path B1: Verify Supabase Google OAuth Access Token
@@ -2048,11 +2346,7 @@ async function startServer() {
       return;
     }
 
-    const protoHeader = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-    const proto = protoHeader.split(',')[0].trim();
-    const hostHeader = (req.headers['x-forwarded-host'] as string) || req.get('host') || `localhost:${PORT}`;
-    const host = hostHeader.split(',')[0].trim();
-    const appOrigin = (process.env.APP_URL || '').replace(/\/+$/, '') || `${proto}://${host}`;
+    const appOrigin = resolveAppOrigin(req);
 
     try {
       const record = await createAuditSeal({
@@ -2478,6 +2772,136 @@ async function startServer() {
     }
   });
 
+  // Gramin AI Chatbot Endpoint (server-side Gemini 4 Hydrogen assistant)
+  app.post('/api/v1/chat', chatRateLimit, verifyMutationOrigin, async (req, res) => {
+    const body = req.body ?? {};
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const rawLang = typeof body.language === 'string' ? body.language.trim().toLowerCase() : 'en';
+    const language = rawLang === 'kn' || rawLang === 'hi' ? rawLang : 'en';
+    const pageContext =
+      typeof body.pageContext === 'string' ? body.pageContext.trim().slice(0, 100) : '';
+
+    if (!message || message.length > 1500) {
+      res.status(400).json({ error: 'Please enter a question between 1 and 1500 characters.' });
+      return;
+    }
+
+    if (!genAI) {
+      res.status(503).json({
+        error: 'Gramin AI chat is currently unavailable because GEMINI_API_KEY is not configured.',
+      });
+      return;
+    }
+
+    const rawHistory = Array.isArray(body.history) ? body.history : [];
+    const validatedHistory: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+    for (const item of rawHistory.slice(-12)) {
+      if (!item || typeof item !== 'object') continue;
+      const role = item.role === 'model' ? 'model' : item.role === 'user' ? 'user' : null;
+      const text = typeof item.text === 'string' ? item.text.trim().slice(0, 2000) : '';
+      if (role && text) {
+        validatedHistory.push({ role, parts: [{ text }] });
+      }
+    }
+
+    const languageLabel =
+      language === 'kn' ? 'Kannada (ಕನ್ನಡ)' : language === 'hi' ? 'Hindi (हिंदी)' : 'English';
+
+    const systemInstruction = [
+      'You are Gramin AI, the friendly and clear inquiry assistant inside GraminArtha AI — a bank-ready Detailed Project Report (DPR) and micro-enterprise loan advisor for rural Indian entrepreneurs and Gram One / CSC operators.',
+      `The user currently has the app set to ${languageLabel}. Respond primarily in ${languageLabel}, unless the user clearly writes in a different language (English, Kannada, or Hindi), in which case reply in that language using simple everyday words.`,
+      pageContext ? `Current user screen: ${pageContext}.` : '',
+      'Core areas you explain clearly without jargon:',
+      '1. Government & Credit Schemes: PM Mudra Yojana (Shishu up to ₹50k, Kishor ₹50k–₹5L, Tarun ₹5L–₹20L, collateral-free), PMEGP (15%–35% margin money subsidy; up to 35% in rural areas for women/SC/ST/OBC/special categories), Karnataka Udyogini (up to ₹3L for women entrepreneurs with 30%–50% subsidy), PM Vishwakarma (tool kit + 5% low-interest credit for artisans), PMFME (35% subsidy up to ₹10L for food processing), and Lakhpati Didi / SHG linkages.',
+      '2. Financial Terms in Simple Language: DSCR (Debt Service Coverage Ratio — above 1.25x shows your monthly cash easily covers bank EMI), Working Capital vs Machinery/Equipment CapEx, Promoter Margin / Own Cash Contribution, Safe Monthly EMI, Break-even month, and SHA-256 QR Audit Seal verification at /verify.',
+      '3. Using GraminArtha AI: How instant guest access or CSC operator sign-in works; accepting Terms & Conditions and Privacy Policy before generating reports or PDFs; viewing before-and-after PDF history at /history; and privacy protection (applicant name and mobile number stay on the user device for PDF printing only).',
+      `4. Human Support & Gmail Inquiries: If the user needs custom review, CSC onboarding, or human follow-up, tell them they can click "Send Inquiry to Mail" right in this chat or visit /contact to send an email directly to ${SUPPORT_INQUIRY_EMAIL}.`,
+      'Keep replies concise (usually 3–6 crisp sentences or short bullets), practical, honest about bank eligibility, and never invent personal details or promise guaranteed loan sanction.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const callChatModel = async (modelName: string) => {
+      const chatPromise = genAI.models.generateContent({
+        model: modelName,
+        contents: [...validatedHistory, { role: 'user', parts: [{ text: message }] }],
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+      chatPromise.catch(() => undefined);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          chatPromise,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('UPSTREAM_TIMEOUT')), 18000);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
+    try {
+      let activeModel = 'gemini-4-hydrogen';
+      let response;
+      try {
+        response = await callChatModel(activeModel);
+      } catch (primaryErr) {
+        const primaryDetail = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+        if (/404|NOT_FOUND|503|UNAVAILABLE|500/i.test(primaryDetail)) {
+          activeModel = 'gemini-3.1-flash-lite';
+          response = await callChatModel(activeModel);
+        } else {
+          throw primaryErr;
+        }
+      }
+
+      const reply = (response.text || '').trim();
+      if (!reply) {
+        res.status(502).json({ error: 'Gramin AI returned an empty response. Please try again.' });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        reply,
+        model: activeModel,
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Upstream Gemini request failed.';
+      console.error('[Gramin AI Chat Error]:', detail);
+      if (detail === 'UPSTREAM_TIMEOUT') {
+        res.status(504).json({
+          error: 'Gramin AI took too long to respond. Please try a shorter question or try again.',
+        });
+        return;
+      }
+      if (/API_KEY_INVALID|PERMISSION_DENIED|403|401/i.test(detail)) {
+        res.status(502).json({
+          error:
+            'Gramin AI API key is missing or unauthorized. Please check GEMINI_API_KEY in Settings -> Secrets.',
+        });
+        return;
+      }
+      if (/RESOURCE_EXHAUSTED|429|quota/i.test(detail)) {
+        res.status(429).json({
+          error: 'Gramin AI is busy right now (rate limit reached). Please wait a moment and try again.',
+        });
+        return;
+      }
+      const safeReason = detail
+        .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted]')
+        .slice(0, 140);
+      res.status(502).json({
+        error: 'Unable to reach Gramin AI right now. Please try again in a moment.',
+        reason: safeReason,
+      });
+    }
+  });
+
   // Contact & Support Inquiry Endpoint (strict input validation + origin check + rate limit)
   const contactSubmissions: Array<{
     id: string;
@@ -2485,6 +2909,8 @@ async function startServer() {
     email: string;
     topic: string;
     message: string;
+    deliveryMethod: 'gmail_direct' | 'support_ticket';
+    gmailMessageId?: string;
     receivedAt: string;
   }> = [];
 
@@ -2494,6 +2920,10 @@ async function startServer() {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const topic = typeof body.topic === 'string' ? body.topic.trim() : 'General Support';
     const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const deliveryMethod =
+      body.deliveryMethod === 'gmail_direct' ? 'gmail_direct' : 'support_ticket';
+    const gmailMessageId =
+      typeof body.gmailMessageId === 'string' ? body.gmailMessageId.trim().slice(0, 80) : undefined;
 
     if (name.length < 2 || name.length > 80) {
       res.status(400).json({ error: 'Please provide your name (2–80 characters).' });
@@ -2518,14 +2948,43 @@ async function startServer() {
       email,
       topic: topic.slice(0, 60) || 'General Support',
       message,
+      deliveryMethod,
+      gmailMessageId,
       receivedAt: new Date().toISOString(),
     });
 
     res.status(201).json({
       ok: true,
       ticketId,
-      message: 'Thank you. Your inquiry has been logged for our team.',
+      supportEmail: SUPPORT_INQUIRY_EMAIL,
+      deliveryMethod,
+      message:
+        deliveryMethod === 'gmail_direct'
+          ? `Inquiry emailed to ${SUPPORT_INQUIRY_EMAIL} and logged with reference ${ticketId}.`
+          : `Inquiry logged for ${SUPPORT_INQUIRY_EMAIL} with reference ${ticketId}.`,
     });
+  });
+
+  // Ensure /api/* and /static/* middleware errors return JSON rather than HTML error pages
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    if (req.path.startsWith('/api/') || req.path.startsWith('/static/')) {
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : 500;
+      const message =
+        err instanceof Error && err.message
+          ? err.message.slice(0, 180)
+          : 'Unexpected server error while processing request.';
+      console.error('[API Middleware Error]:', req.method, req.path, message);
+      res.status(status).json({ detail: message, error: message });
+      return;
+    }
+    next(err);
   });
 
   if (process.env.NODE_ENV !== 'production') {
@@ -2584,10 +3043,25 @@ async function startServer() {
     });
   }
 
+  // Keep alive longer than nginx worker connections to avoid mid-POST socket reset (502/ECONNRESET)
+  httpServer.keepAliveTimeout = 65_000;
+  httpServer.headersTimeout = 66_000;
+
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`GraminArtha AI server listening on port ${PORT}`);
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error(
+    '[UnhandledRejection guarded]:',
+    reason instanceof Error ? reason.message : String(reason)
+  );
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[UncaughtException guarded]:', err.message);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);

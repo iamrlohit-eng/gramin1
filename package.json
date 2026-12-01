@@ -12,7 +12,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.6.1",
     "@splinetool/react-spline": "^4.2.0",
     "@splinetool/runtime": "^2.0.225",
     "@supabase/supabase-js": "^2.120.0",
@@ -24,6 +24,7 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "express-session": "^1.19.0",
+    "firebase": "^13.4.0",
     "framer-motion": "^14.14.0",
     "gsap": "^3.15.1",
     "jspdf": "^4.2.1",
